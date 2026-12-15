@@ -19,13 +19,11 @@ const css = `
     align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
-    padding-block: var(--space-sm);
+    padding-block: 0 var(--space-sm);
   }
 
-  .navbar-logo img {
-    height: 48px;
-    width: auto;
-  }
+  .navbar-logo img { height: clamp(52px, 4.8vw, 72px); }  
+  .nav-link { font-size: clamp(1rem, 1.5vw, 1.35rem); }
 
   .navbar-links {
     display: flex;
