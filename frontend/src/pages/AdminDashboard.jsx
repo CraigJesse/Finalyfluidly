@@ -107,16 +107,73 @@ function BloodStockChart() {
 }
 
 function RequestStatus() {
-  const total = requestStatuses.reduce((sum, [, count]) => sum + count, 0);
+  const requestStatuses = [
+    { label: 'Fulfilled', count: 55, color: '#86c995' },
+    { label: 'Pending', count: 20, color: '#e9d77a' },
+    { label: 'Processing', count: 10, color: '#ed9b9b' },
+    { label: 'Cancelled', count: 5, color: '#d1d5db' },
+  ];
+
+  // Calculate total requests
+  const total = requestStatuses.reduce(
+    (sum, status) => sum + status.count,
+    0
+  );
+
+  // Generate donut chart segments
+  let currentPercentage = 0;
+
+  const chartSegments = requestStatuses.map((status) => {
+    const start = currentPercentage;
+    currentPercentage += (status.count / total) * 100;
+
+    return `${status.color} ${start}% ${currentPercentage}%`;
+  });
+
   return (
-    <section className="panel status">
-      <div className="section-head"><h3>Request Status</h3><b>{total}</b></div>
-      {requestStatuses.map(([name, count, color]) => (
-        <div className="status-row" key={name}>
-          <span className="dot" style={{ background: color }} />
-          {name}<strong>{count}</strong>
+    <section className="request-status-card">
+      <div className="request-status-header">
+        <h3>Request Status</h3>
+      </div>
+
+      {/* Donut chart */}
+      <div
+        className="request-donut"
+        style={{
+          background: total
+            ? `conic-gradient(${chartSegments.join(', ')})`
+            : '#d1d5db',
+        }}
+      >
+        <div className="request-donut-center">
+          <strong>{total}</strong>
+          <span>Total Requests</span>
         </div>
-      ))}
+      </div>
+
+      {/* Chart legend */}
+      <div className="request-status-legend">
+        {requestStatuses.map((status) => (
+          <div className="request-status-row" key={status.label}>
+            <span
+              className="request-status-dot"
+              style={{ backgroundColor: status.color }}
+            />
+
+            <span className="request-status-label">
+              {status.label}
+            </span>
+
+            <span className="request-status-percentage">
+              {total
+                ? ((status.count / total) * 100).toFixed(1)
+                : 0}%
+            </span>
+
+            <strong>{status.count}</strong>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
