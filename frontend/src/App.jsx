@@ -24,23 +24,28 @@ function App() {
     <div className="app-shell">
       <Navbar />
       <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/account" element={<ComingSoon title="Account" />} />
-          <Route path="/donate" element={<ComingSoon title="Donate" />} />
-          <Route path="/request" element={<ComingSoon title="Request" />} />
-          <Route path="/about" element={<ComingSoon title="About Us" />} />
-          <Route path="/contact" element={<ComingSoon title="Contact us" />} />
-          <Route path="/signin" element={<ComingSoon title="Sign in" />} />
+       
+    <Routes>
+        {/* Homepage */}
+        <Route path="/" element={<Home />} />
 
-            {/* Your new pages */}
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/profile-setup" element={<ProfileSetup />} />
-            <Route path="/profile" element={<Profile />} />
+        {/* Authentication pages */}
+        <Route path="/signin" element={<Login />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
 
-          
-        </Routes>
+        {/* Account and profile pages */}
+        <Route path="/account" element={<Profile />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/profile-setup" element={<ProfileSetup />} />
+
+        {/* Other pages - under development */}
+        <Route path="/donate" element={<ComingSoon title="Donate" />} />
+        <Route path="/request" element={<ComingSoon title="Request" />} />
+        <Route path="/about" element={<ComingSoon title="About Us" />} />
+        <Route path="/contact" element={<ComingSoon title="Contact us" />} />
+    </Routes>
+
       </main>
       <Footer />
     </div>
