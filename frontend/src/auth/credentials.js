@@ -7,7 +7,7 @@
 ------------------------------------------------------------------- */
 
 export const ADMIN_ACCOUNT = {
-  userId: 'AD111222333',
+  userId: 'admin123',
   password: 'Fluidly@2026',
   name: 'Juan Dela Cruz',
   role: 'Administrator',
