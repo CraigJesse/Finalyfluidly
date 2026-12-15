@@ -1,0 +1,312 @@
+import { useState } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
+import { MapPin, Search, Star, User } from 'lucide-react';
+import Button from '../components/Button';
+import Reveal from '../components/Reveal';
+import heroImg from '../assets/image/hero-img.png';
+/* ==== HOMEPAGE ==== */
+
+/* CSS DESIGNS */
+const css = `
+  .home { padding-bottom: clamp(56px, 9vw, 112px); }
+  .section { margin-top: clamp(56px, 9vw, 112px); }
+
+  /* ---------- 1. Hero ---------- */
+  .hero {
+    position: relative; display: grid; place-items: center;
+    min-height: clamp(360px, 46vw, 560px);
+    padding: var(--space-lg) var(--space-md);
+    border-radius: 32px; overflow: hidden;
+    text-align: center; color: var(--color-white);
+  }
+  .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero-overlay { position: absolute; inset: 0; background: rgba(204, 0, 0, 0.72); }
+  .hero-content {
+    position: relative; max-width: 820px;
+    display: flex; flex-direction: column; align-items: center; gap: var(--space-sm);
+  }
+  .hero-title { font-size: clamp(2.2rem, 6vw, 4.5rem); }
+  .hero-text {
+    font-family: var(--font-sub); font-style: italic;
+    font-size: clamp(0.9rem, 1.6vw, 1.1rem); max-width: 700px;
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); margin-top: var(--space-xs); }
+
+  /* ---------- 2. How we bridge the gap ---------- */
+  .how-title {
+    text-align: center; color: var(--color-navy);
+    font-size: clamp(1.8rem, 4.2vw, 3.2rem);
+  }
+  .how-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: var(--space-lg); margin-top: var(--space-lg);
+  }
+  .how-heading { text-align: center; font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: var(--space-md); }
+  .how-heading.red { color: var(--color-primary); }
+  .how-heading.navy { color: var(--color-navy); }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+  .step {
+    padding: 18px; border-radius: 14px; color: var(--color-white);
+    transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+  }
+  .step-red { background: var(--color-primary); }
+  .step-navy { background: var(--color-navy); }
+  /* Hover: lifts, grows slightly and darkens */
+  .step:hover { transform: translateY(-6px) scale(1.02); box-shadow: var(--shadow-md); }
+  .step-red:hover { background: var(--color-primary-dark); }
+  .step-navy:hover { background: var(--color-navy-dark); }
+  .step h4 { font-size: 1.05rem; margin-bottom: 8px; }
+  .step p { font-size: 0.8rem; line-height: 1.4; }
+
+  /* ---------- 3. Bloodbanks ---------- */
+  .bb-title {
+    text-align: center; color: var(--color-primary);
+    font-size: clamp(2rem, 5vw, 3.6rem); text-transform: uppercase;
+  }
+  .bb-sub {
+    text-align: center; font-family: var(--font-sub); font-style: italic;
+    font-size: clamp(1.1rem, 2.4vw, 1.7rem); margin-top: var(--space-xs);
+  }
+  .bb-form, .bb-nearest {
+    display: flex; align-items: center; gap: 12px;
+    max-width: 760px; margin: var(--space-md) auto 0;
+  }
+  .bb-pin { color: var(--color-primary); flex-shrink: 0; }
+  .bb-bar {
+    flex: 1; display: flex; align-items: center;
+    background: var(--color-gray); border-radius: var(--radius-pill);
+    padding: 0 18px; font-style: italic; min-height: 44px;
+  }
+  .bb-input { flex: 1; background: none; border: none; outline: none; font: inherit; padding: 12px 0; min-width: 0; }
+  .bb-submit { background: none; color: var(--color-primary); display: grid; place-items: center; }
+  /* Placeholder for the real map (built next) */
+  .bb-map {
+    margin-top: var(--space-md); background: #d9d9d9;
+    height: clamp(220px, 32vw, 400px); display: grid; place-items: center;
+    font-family: var(--font-sub); font-style: italic;
+    font-size: clamp(2.5rem, 8vw, 6rem); color: #4a4a4a;
+  }
+
+  /* ---------- 4. About ---------- */
+  .about-title {
+    text-align: center; color: var(--color-primary);
+    font-size: clamp(2.2rem, 6vw, 4.5rem);
+  }
+  .about-box {
+    background: var(--color-primary); color: var(--color-white);
+    text-align: center; border-radius: 28px;
+    padding: clamp(24px, 4vw, 40px) clamp(20px, 5vw, 64px);
+    max-width: 940px; margin: var(--space-lg) auto 0;
+    font-family: var(--font-sub); font-size: clamp(1rem, 1.8vw, 1.3rem);
+  }
+
+  /* ---------- 5. Reviews ---------- */
+  .rev-title { color: var(--color-navy); font-size: clamp(2.2rem, 6vw, 4.5rem); }
+  .rev-sub { font-size: clamp(1rem, 2vw, 1.4rem); max-width: 520px; margin-top: var(--space-sm); }
+  /* Padding gives the hover lift room, since the carousel clips overflow */
+  .embla { overflow: hidden; padding-block: 12px; margin-top: var(--space-md); cursor: grab; }
+  .embla:active { cursor: grabbing; }
+  .embla-track { display: flex; gap: 20px; }
+  .review {
+    flex: 0 0 min(310px, 82%); min-width: 0;
+    background: var(--color-navy); color: var(--color-white);
+    border-radius: 14px; padding: 20px; user-select: none;
+    transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+  }
+  .review:hover { transform: translateY(-6px); box-shadow: var(--shadow-md); background: var(--color-navy-dark); }
+  .review-head { display: flex; align-items: center; gap: 8px; font-family: var(--font-sub); font-weight: 700; font-size: 1.4rem; }
+  .review-stars { display: flex; gap: 4px; margin: 6px 0 10px; }
+  .review p { font-size: 0.85rem; line-height: 1.5; }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 900px) {
+    .how-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .hero { border-radius: 20px; }
+    .steps { grid-template-columns: 1fr; }
+    .about-box { border-radius: 20px; }
+  }
+`;
+
+// ----- Content -----
+const donorSteps = [
+  { title: 'Create Your Profile & Log In', text: 'Sign up with your basic details, blood type, and medical history, or log in with credentials provided by a partner blood bank and select Donor as your account type.' },
+  { title: 'Explore Drives & Check Compatibility', text: 'Browse nearby blood banks, upcoming donation drives, and compatible blood types right from your personalized dashboard.' },
+  { title: 'Donate at a Partner Blood Bank', text: 'Visit your chosen blood bank location to donate. The blood bank admin logs your donation directly into your profile.' },
+  { title: 'Track History & Earn Credits', text: 'View your past and upcoming donation schedule and collect donor credits that unlock tiers and future benefits.' },
+];
+
+const requesterSteps = [
+  { title: 'Register & Select Patient Role', text: 'Create an account with your personal details, blood type, and medical history, then log in as a Patient to access your request dashboard.' },
+  { title: 'Search Compatible Blood Availability', text: 'Filter participating blood banks to instantly view available stocks matching your compatible blood types.' },
+  { title: 'Submit a Blood Request', text: 'Fill out the online request form and complete processing as an individual, through an accredited organization, or using earned credits.' },
+  { title: 'Track Your Request in Real Time', text: 'Monitor your order status from blood bank review to approval and release directly from your dashboard.' },
+];
+
+const reviews = [
+  { name: 'Alvin S.', rating: 4, text: '"Using Fluidly made donating blood so much easier to keep track of. I can check upcoming blood drives, see my past donation dates, and watch my donor credits build up every time I give."' },
+  { name: 'Clarissa D', rating: 5, text: '"When my dad needed blood urgently, we didn\'t have to panic and post all over social media anymore. We checked compatible blood availability right on Fluidly, sent a request, and tracked the approval status until it was ready."' },
+  { name: 'Mark V.', rating: 4, text: '"Signing up took just a couple of minutes, and seeing which blood types I\'m compatible with helped me understand how my donation actually helps. Once I donated at the blood bank, my record showed up right on my dashboard."' },
+  { name: 'Patricia L.', rating: 5, text: '"The real-time request tracker gave our family so much peace of mind while waiting. Instead of guessing if our request went through, we could see every update from blood bank review to release right on the site."' },
+];
+
+function Home() {
+  const [query, setQuery] = useState('');
+  const [searched, setSearched] = useState(false);
+
+  // Draggable carousel (Embla handles mouse and touch dragging)
+  const [emblaRef] = useEmblaCarousel({ align: 'start', dragFree: true, containScroll: 'trimSnaps' });
+
+  // Shows the "Nearest bloodbank" bar after a search.
+  // Real results and map markers get connected later.
+  function handleSearch(e) {
+    e.preventDefault();
+    setSearched(query.trim() !== '');
+  }
+
+  // "Get to know us" button scrolls to the About section
+  function scrollToAbout() {
+    document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  return (
+    <div className="home">
+      <style href="fluidly-home" precedence="default">{css}</style>
+
+      {/* 1. HERO */}
+      <section className="container">
+        <Reveal direction="down">
+          <div className="hero">
+            <img className="hero-bg" src={heroImg} alt="" />
+            <div className="hero-overlay" />
+            <div className="hero-content">
+              <h1 className="hero-title">Connecting life, one drop at a time</h1>
+              <p className="hero-text">
+                Fluidly is a centralized blood donation and request platform designed to bridge
+                the gap between willing donors and patients in urgent need. By streamlining donor
+                scheduling, real-time blood type matching, and blood bank coordination, we remove
+                the delays that stand between generosity and saving a life.
+              </p>
+              <div className="hero-actions">
+                <Button to="/signin">Sign in</Button>
+                <Button variant="secondary" onClick={scrollToAbout}>Get to know us</Button>
+              </div>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* 2. HOW WE BRIDGE THE GAP */}
+      <section className="container section">
+        <Reveal>
+          <h2 className="how-title">
+            HOW WE BRIDGE THE GAP:<br />Connecting you to bloodbanks
+          </h2>
+          <div className="how-grid">
+            <div>
+              <h3 className="how-heading red">As donors</h3>
+              <div className="steps">
+                {donorSteps.map((s) => (
+                  <div className="step step-red" key={s.title}>
+                    <h4>{s.title}</h4>
+                    <p>{s.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h3 className="how-heading navy">As Requesters</h3>
+              <div className="steps">
+                {requesterSteps.map((s) => (
+                  <div className="step step-navy" key={s.title}>
+                    <h4>{s.title}</h4>
+                    <p>{s.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* 3. BLOODBANKS: search bar, "nearest" bar, map placeholder (full width) */}
+      <section className="section">
+        <Reveal>
+          <div className="container">
+            <h2 className="bb-title">Bloodbanks</h2>
+            <p className="bb-sub">Search the nearest bloodbank in your area.</p>
+
+            <form className="bb-form" onSubmit={handleSearch}>
+              <MapPin className="bb-pin" size={26} />
+              <div className="bb-bar">
+                <input
+                  className="bb-input"
+                  type="text"
+                  placeholder="Enter your location, e.g Quezon City, Manila"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <button className="bb-submit" type="submit" aria-label="Search">
+                  <Search size={20} />
+                </button>
+              </div>
+            </form>
+
+            {searched && (
+              <div className="bb-nearest">
+                <MapPin className="bb-pin" size={26} />
+                <div className="bb-bar">Nearest bloodbank to you:</div>
+              </div>
+            )}
+          </div>
+          <div className="bb-map">Map view</div>
+        </Reveal>
+      </section>
+
+      {/* 4. ABOUT (target of the "Get to know us" button) */}
+      <section className="container section" id="about">
+        <Reveal>
+          <h2 className="about-title">Who are we and What do we do?</h2>
+          <div className="about-box">
+            Fluidly is a centralized blood donation system designed to bridge the gap between
+            willing donors, patients in need, and partner blood banks. By replacing uncertain
+            social media appeals with fast, structured blood bank matching, we make searching for
+            compatible blood and managing donations effortless. From tracking donor history and
+            credits to submitting and monitoring urgent blood requests in real time, Fluidly
+            ensures life-saving connections happen smoothly when every second counts.
+          </div>
+        </Reveal>
+      </section>
+
+      {/* 5. REVIEWS: draggable carousel */}
+      <section className="container section">
+        <Reveal>
+          <h2 className="rev-title">What people says about us</h2>
+          <p className="rev-sub">
+            Hear about how fluidly connects people and lives together seamlessly and conveniently.
+          </p>
+          <div className="embla" ref={emblaRef}>
+            <div className="embla-track">
+              {reviews.map((r) => (
+                <article className="review" key={r.name}>
+                  <div className="review-head">
+                    <User size={28} fill="currentColor" /> {r.name}
+                  </div>
+                  <div className="review-stars" aria-label={`${r.rating} out of 5 stars`}>
+                    {Array.from({ length: r.rating }).map((_, i) => (
+                      <Star key={i} size={18} fill="currentColor" />
+                    ))}
+                  </div>
+                  <p>{r.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </Reveal>
+      </section>
+    </div>
+  );
+}
+
+export default Home;
