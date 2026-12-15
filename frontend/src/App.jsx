@@ -2,6 +2,11 @@ import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
+import Signup from "./pages/Signup";
+import Login from "./pages/Login";
+import ProfileSetup from "./pages/ProfileSetup";
+import Profile from "./pages/Profile";
+
 
 // Temporary page for links whose design isn't built yet.
 // Replace each with a real page file as it gets built.
@@ -28,6 +33,14 @@ function App() {
           <Route path="/about" element={<ComingSoon title="About Us" />} />
           <Route path="/contact" element={<ComingSoon title="Contact us" />} />
           <Route path="/signin" element={<ComingSoon title="Sign in" />} />
+
+            {/* Your new pages */}
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/profile-setup" element={<ProfileSetup />} />
+            <Route path="/profile" element={<Profile />} />
+
+          
         </Routes>
       </main>
       <Footer />
