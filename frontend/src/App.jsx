@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
+import DonorDashboard from './pages/DonorDashboard';
 
 // Temporary page for links whose design isn't built yet.
 // Replace each with a real page file as it gets built.
@@ -22,7 +23,7 @@ function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/account" element={<ComingSoon title="Account" />} />
+          <Route path="/account" element={<DonorDashboard />} />
           <Route path="/donate" element={<ComingSoon title="Donate" />} />
           <Route path="/request" element={<ComingSoon title="Request" />} />
           <Route path="/about" element={<ComingSoon title="About Us" />} />
