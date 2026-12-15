@@ -4,10 +4,9 @@ import { Menu, X } from 'lucide-react';
 import Button from './Button';
 import logo from '../assets/logo/logo-red.svg';
 
-/* navbar components */
+/* NAVBAR COMPONENT (JSX + CSS in one file) */
 
 const css = `
-  /* Stays pinned to the top while scrolling */
   .navbar {
     position: sticky;
     top: 0;
@@ -40,13 +39,15 @@ const css = `
     display: inline-flex;
     flex-direction: column;
     align-items: center;
+    font-family: var(--font-sub);
     font-size: 1rem;
+    font-weight: 400;
     color: var(--color-text);
     transition: color var(--transition);
   }
 
   /* Invisible bold copy of the text reserves its width,
-     so links don't shift when they turn bold on hover */
+     so neighbors don't shift when a link turns bold */
   .nav-link::after {
     content: attr(data-text);
     height: 0;
@@ -61,11 +62,12 @@ const css = `
     font-weight: 700;
   }
 
-  /* Clicked (pressed) or current page: turns red.
+  /* Clicked (pressed) or current page: bold and red.
      Placed after :hover so red wins on the active page. */
   .nav-link:active,
   .nav-link.active {
     color: var(--color-primary);
+    font-weight: 700;
   }
 
   .navbar-actions {
@@ -81,13 +83,12 @@ const css = `
     color: var(--color-text);
   }
 
-  /* Mobile and small tablets */
   @media (max-width: 900px) {
     .navbar-toggle {
       display: block;
     }
 
-    /* Links become a dropdown panel under the navbar,
+    /* Links become a dropdown under the navbar,
        hidden by default and slid in when ".open" is added */
     .navbar-links {
       position: absolute;
@@ -130,13 +131,11 @@ function Navbar() {
 
   return (
     <header className="navbar">
-      {/* "href" is the unique id that lets React load this style only once */}
       <style href="fluidly-navbar" precedence="default">
         {css}
       </style>
 
       <div className="container navbar-inner">
-        {/* Logo links back to the homepage */}
         <Link to="/" className="navbar-logo" onClick={() => setOpen(false)}>
           <img src={logo} alt="Fluidly" />
         </Link>
@@ -146,10 +145,10 @@ function Navbar() {
             <li key={link.to}>
               <NavLink
                 to={link.to}
-                data-text={link.label}
-                end={link.to === '/'} /* stops Home from always being active */
+                data-text={link.label} /* feeds the hidden bold copy in the CSS */
+                end={link.to === '/'}
                 className="nav-link"
-                onClick={() => setOpen(false)} /* closes the mobile menu after a tap */
+                onClick={() => setOpen(false)}
               >
                 {link.label}
               </NavLink>
@@ -160,7 +159,6 @@ function Navbar() {
         <div className="navbar-actions">
           <Button to="/signin">Sign in</Button>
 
-          {/* Hamburger button: only visible on small screens */}
           <button
             className="navbar-toggle"
             aria-label="Toggle menu"

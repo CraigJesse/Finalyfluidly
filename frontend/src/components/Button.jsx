@@ -39,10 +39,10 @@ const css = `
   }
 
   .btn-secondary {
-    background: var(--color-navy);
+    background: var(--color-blue);
   }
   .btn-secondary:hover {
-    background: var(--color-navy-dark);
+    background: var(--color-blue-dark);
   }
 `;
 

@@ -9,6 +9,8 @@
   --color-text: #010312;
   --color-white: #ffffff;
   --color-gray: #ebebeb;
+  --color-blue: #0f0fd4;
+  --color-blue-dark: #0a0a9e;
 
   /* Fonts (fallbacks in case a font fails to load) */
   --font-heading: 'Cal Sans', 'Segoe UI', system-ui, sans-serif;

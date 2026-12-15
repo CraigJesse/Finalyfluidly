@@ -11,26 +11,61 @@ const css = `
   .home { padding-bottom: clamp(56px, 9vw, 112px); }
   .section { margin-top: clamp(56px, 9vw, 112px); }
 
-  /* ---------- 1. Hero ---------- */
+/* ---------- 1. Hero ---------- */
   .hero {
-    position: relative; display: grid; place-items: center;
-    min-height: clamp(360px, 46vw, 560px);
-    padding: var(--space-lg) var(--space-md);
-    border-radius: 32px; overflow: hidden;
-    text-align: center; color: var(--color-white);
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: clamp(320px, 34vw, 540px);
+    padding: clamp(32px, 5vw, 72px) var(--space-md);
+    border-radius: clamp(20px, 2.4vw, 36px);
+    overflow: hidden;
+    text-align: center;
+    color: var(--color-white);
+    background: var(--color-primary);
   }
-  .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .hero-overlay { position: absolute; inset: 0; background: rgba(204, 0, 0, 0.72); }
+
+  /* The photo (gradient already baked in) fills the banner behind the text */
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Text and buttons sit above the photo */
   .hero-content {
-    position: relative; max-width: 820px;
-    display: flex; flex-direction: column; align-items: center; gap: var(--space-sm);
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(10px, 1.4vw, 20px);
   }
-  .hero-title { font-size: clamp(2.2rem, 6vw, 4.5rem); }
+
+  /* Sized so the headline fits on one line on desktop, as in Figma */
+  .hero-title {
+    font-size: clamp(1.7rem, 3vw, 3.6rem);
+    text-wrap: balance;
+  }
+
   .hero-text {
-    font-family: var(--font-sub); font-style: italic;
-    font-size: clamp(0.9rem, 1.6vw, 1.1rem); max-width: 700px;
+    font-family: var(--font-sub);
+    font-style: italic;
+    font-size: clamp(0.85rem, 1.1vw, 1.05rem);
+    line-height: 1.45;
+    max-width: 760px;
   }
-  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); margin-top: var(--space-xs); }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+  }
 
   /* ---------- 2. How we bridge the gap ---------- */
   .how-title {
@@ -100,15 +135,22 @@ const css = `
     font-family: var(--font-sub); font-size: clamp(1rem, 1.8vw, 1.3rem);
   }
 
-  /* ---------- 5. Reviews ---------- */
+   /* ---------- 5. Reviews ---------- */
   .rev-title { color: var(--color-navy); font-size: clamp(2.2rem, 6vw, 4.5rem); }
   .rev-sub { font-size: clamp(1rem, 2vw, 1.4rem); max-width: 520px; margin-top: var(--space-sm); }
-  /* Padding gives the hover lift room, since the carousel clips overflow */
+
+  /* Viewport: clips the cards. Vertical padding gives the hover lift room. */
   .embla { overflow: hidden; padding-block: 12px; margin-top: var(--space-md); cursor: grab; }
   .embla:active { cursor: grabbing; }
-  .embla-track { display: flex; gap: 20px; }
+
+  /* Track: negative margin cancels the first slide's left padding */
+  .embla-track { display: flex; margin-left: -20px; }
+
+  /* Slide: fixed width, padding-left creates the 20px gap between cards */
+  .embla-slide { flex: 0 0 clamp(300px, 30vw, 480px); min-width: 0; padding-left: 20px; }
+
   .review {
-    flex: 0 0 min(310px, 82%); min-width: 0;
+    height: 100%;
     background: var(--color-navy); color: var(--color-white);
     border-radius: 14px; padding: 20px; user-select: none;
     transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
@@ -116,7 +158,7 @@ const css = `
   .review:hover { transform: translateY(-6px); box-shadow: var(--shadow-md); background: var(--color-navy-dark); }
   .review-head { display: flex; align-items: center; gap: 8px; font-family: var(--font-sub); font-weight: 700; font-size: 1.4rem; }
   .review-stars { display: flex; gap: 4px; margin: 6px 0 10px; }
-  .review p { font-size: 0.85rem; line-height: 1.5; }
+  .review p { font-size: clamp(0.85rem, 1vw, 1rem); line-height: 1.5; }
 
   /* ---------- Mobile ---------- */
   @media (max-width: 900px) {
@@ -156,7 +198,8 @@ function Home() {
   const [searched, setSearched] = useState(false);
 
   // Draggable carousel (Embla handles mouse and touch dragging)
-  const [emblaRef] = useEmblaCarousel({ align: 'start', dragFree: true, containScroll: 'trimSnaps' });
+    const [emblaRef] = useEmblaCarousel({ loop: true, align: 'start', dragFree: true });
+    const loopedReviews = [...reviews, ...reviews, ...reviews]; 
 
   // Shows the "Nearest bloodbank" bar after a search.
   // Real results and map markers get connected later.
@@ -174,12 +217,11 @@ function Home() {
     <div className="home">
       <style href="fluidly-home" precedence="default">{css}</style>
 
-      {/* 1. HERO */}
+            {/* 1. HERO */}
       <section className="container">
         <Reveal direction="down">
           <div className="hero">
             <img className="hero-bg" src={heroImg} alt="" />
-            <div className="hero-overlay" />
             <div className="hero-content">
               <h1 className="hero-title">Connecting life, one drop at a time</h1>
               <p className="hero-text">
@@ -286,20 +328,22 @@ function Home() {
           <p className="rev-sub">
             Hear about how fluidly connects people and lives together seamlessly and conveniently.
           </p>
-          <div className="embla" ref={emblaRef}>
+            <div className="embla" ref={emblaRef}>
             <div className="embla-track">
-              {reviews.map((r) => (
-                <article className="review" key={r.name}>
-                  <div className="review-head">
-                    <User size={28} fill="currentColor" /> {r.name}
-                  </div>
-                  <div className="review-stars" aria-label={`${r.rating} out of 5 stars`}>
-                    {Array.from({ length: r.rating }).map((_, i) => (
-                      <Star key={i} size={18} fill="currentColor" />
-                    ))}
-                  </div>
-                  <p>{r.text}</p>
-                </article>
+              {loopedReviews.map((r, i) => (
+                <div className="embla-slide" key={`${r.name}-${i}`}>
+                  <article className="review">
+                    <div className="review-head">
+                      <User size={28} fill="currentColor" /> {r.name}
+                    </div>
+                    <div className="review-stars" aria-label={`${r.rating} out of 5 stars`}>
+                      {Array.from({ length: r.rating }).map((_, s) => (
+                        <Star key={s} size={18} fill="currentColor" />
+                      ))}
+                    </div>
+                    <p>{r.text}</p>
+                  </article>
+                </div>
               ))}
             </div>
           </div>
