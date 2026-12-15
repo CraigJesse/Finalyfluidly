@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import useEmblaCarousel from 'embla-carousel-react';
 import { MapPin, Search, Star, User } from 'lucide-react';
 import Button from '../components/Button';
 import Reveal from '../components/Reveal';
 import heroImg from '../assets/image/hero-img.png';
+import AutoScroll from 'embla-carousel-auto-scroll';
+
 /* ==== HOMEPAGE ==== */
 
 /* CSS DESIGNS */
@@ -16,8 +20,8 @@ const css = `
     position: relative;
     display: grid;
     place-items: center;
-    min-height: clamp(320px, 34vw, 540px);
-    padding: clamp(32px, 5vw, 72px) var(--space-md);
+    min-height: clamp(320px, calc(100vh - 260px), 520px);
+    padding: clamp(24px, 3vw, 48px) var(--space-md);
     border-radius: clamp(20px, 2.4vw, 36px);
     overflow: hidden;
     text-align: center;
@@ -47,16 +51,16 @@ const css = `
 
   /* Sized so the headline fits on one line on desktop, as in Figma */
   .hero-title {
-    font-size: clamp(1.7rem, 3vw, 3.6rem);
+    font-size: clamp(1.7rem, 4.4vw, 5rem);
     text-wrap: balance;
   }
 
   .hero-text {
     font-family: var(--font-sub);
     font-style: italic;
-    font-size: clamp(0.85rem, 1.1vw, 1.05rem);
+    font-size: clamp(0.85rem, 1.4vw, 1.3rem); 
     line-height: 1.45;
-    max-width: 760px;
+    max-width: 1080px;
   }
 
   .hero-actions {
@@ -70,18 +74,30 @@ const css = `
   /* ---------- 2. How we bridge the gap ---------- */
   .how-title {
     text-align: center; color: var(--color-navy);
-    font-size: clamp(1.8rem, 4.2vw, 3.2rem);
+    font-size: clamp(1.8rem, 4.4vw, 4rem);
+    line-height: 1.3;
+    margin-bottom: var(--space-lg);
   }
   .how-grid {
     display: grid; grid-template-columns: 1fr 1fr;
-    gap: var(--space-lg); margin-top: var(--space-lg);
+    gap: clamp(32px, 8vw, 105px);
+    align-items: start;
   }
-  .how-heading { text-align: center; font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: var(--space-md); }
-  .how-heading.red { color: var(--color-primary); }
-  .how-heading.navy { color: var(--color-navy); }
-  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+  .how-heading {
+    text-align: center; font-family: var(--font-sub); font-weight: 700;
+    font-size: clamp(1.6rem, 3vw, 2.8rem);
+    margin-bottom: var(--space-md);
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 1fr;
+    gap: clamp(14px, 1.8vw, 28px);
+  }
   .step {
-    padding: 18px; border-radius: 14px; color: var(--color-white);
+    padding: clamp(14px, 1.5vw, 22px);
+    min-height: 12.4vw; /* same card height on both sides */
+    border-radius: 14px; color: var(--color-white);
     transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
   }
   .step-red { background: var(--color-primary); }
@@ -90,81 +106,87 @@ const css = `
   .step:hover { transform: translateY(-6px) scale(1.02); box-shadow: var(--shadow-md); }
   .step-red:hover { background: var(--color-primary-dark); }
   .step-navy:hover { background: var(--color-navy-dark); }
-  .step h4 { font-size: 1.05rem; margin-bottom: 8px; }
-  .step p { font-size: 0.8rem; line-height: 1.4; }
+  .step h4 { font-size: clamp(0.95rem, 1.2vw, 1.15rem); line-height: 1.2; margin-bottom: 8px; }
+  .step p { font-size: clamp(0.65rem, 0.8vw, 0.75rem); line-height: 1.45; }
 
   /* ---------- 3. Bloodbanks ---------- */
   .bb-title {
     text-align: center; color: var(--color-primary);
-    font-size: clamp(2rem, 5vw, 3.6rem); text-transform: uppercase;
+    font-size: clamp(2rem, 5.5vw, 5rem); text-transform: uppercase;
   }
   .bb-sub {
     text-align: center; font-family: var(--font-sub); font-style: italic;
-    font-size: clamp(1.1rem, 2.4vw, 1.7rem); margin-top: var(--space-xs);
+    font-size: clamp(1.1rem, 2.8vw, 2.6rem); margin-top: var(--space-xs);
   }
   .bb-form, .bb-nearest {
     display: flex; align-items: center; gap: 12px;
-    max-width: 760px; margin: var(--space-md) auto 0;
+    max-width: 740px; margin: var(--space-sm) auto 0;
   }
   .bb-pin { color: var(--color-primary); flex-shrink: 0; }
   .bb-bar {
-    flex: 1; display: flex; align-items: center;
+    flex: 1; display: flex; align-items: center; gap: 12px;
     background: var(--color-gray); border-radius: var(--radius-pill);
-    padding: 0 18px; font-style: italic; min-height: 44px;
+    padding: 0 20px; font-style: italic; min-height: 52px;
   }
   .bb-input { flex: 1; background: none; border: none; outline: none; font: inherit; padding: 12px 0; min-width: 0; }
   .bb-submit { background: none; color: var(--color-primary); display: grid; place-items: center; }
-  /* Placeholder for the real map (built next) */
+  
   .bb-map {
-    margin-top: var(--space-md); background: #d9d9d9;
-    height: clamp(220px, 32vw, 400px); display: grid; place-items: center;
-    font-family: var(--font-sub); font-style: italic;
-    font-size: clamp(2.5rem, 8vw, 6rem); color: #4a4a4a;
-  }
+    position: relative; z-index: 0;
+    margin-top: var(--space-md);
+    height: clamp(240px, 33vw, 480px);
+    border-radius: clamp(20px, 2.4vw, 36px);
+    overflow: hidden;
+    background: #d9d9d9;
+  } 
 
   /* ---------- 4. About ---------- */
+  #about { scroll-margin-top: 96px; }
   .about-title {
-    text-align: center; color: var(--color-primary);
-    font-size: clamp(2.2rem, 6vw, 4.5rem);
-  }
+  text-align: center; color: var(--color-primary);
+  font-size: clamp(2.2rem, 7vw, 6.5rem); line-height: 1.3;
+  max-width: 10.2em; margin-inline: auto;
+  margin-bottom: var(--space-md);
+}
   .about-box {
-    background: var(--color-primary); color: var(--color-white);
-    text-align: center; border-radius: 28px;
-    padding: clamp(24px, 4vw, 40px) clamp(20px, 5vw, 64px);
-    max-width: 940px; margin: var(--space-lg) auto 0;
-    font-family: var(--font-sub); font-size: clamp(1rem, 1.8vw, 1.3rem);
-  }
+  background: var(--color-primary); color: var(--color-white);
+  text-align: center; border-radius: 28px;
+  padding: clamp(24px, 4vw, 40px) clamp(20px, 5vw, 64px);
+  max-width: 1000px; margin-inline: auto;
+  font-family: var(--font-sub);
+  font-size: clamp(1rem, 1.8vw, 1.3rem);
+}
 
    /* ---------- 5. Reviews ---------- */
-  .rev-title { color: var(--color-navy); font-size: clamp(2.2rem, 6vw, 4.5rem); }
-  .rev-sub { font-size: clamp(1rem, 2vw, 1.4rem); max-width: 520px; margin-top: var(--space-sm); }
+  .rev-intro { width: min(1050px, 100% - 2 * var(--space-md)); margin-inline: auto; }
+  .rev-title { color: var(--color-navy); font-size: clamp(2.2rem, 7vw, 6.5rem); line-height: 1.3; max-width: 9em;; }
+  .rev-sub { font-size: clamp(1rem, 2.1vw, 2rem); max-width: 780px; margin-top: var(--space-sm); }
 
   /* Viewport: clips the cards. Vertical padding gives the hover lift room. */
   .embla { overflow: hidden; padding-block: 12px; margin-top: var(--space-md); cursor: grab; }
   .embla:active { cursor: grabbing; }
 
-  /* Track: negative margin cancels the first slide's left padding */
-  .embla-track { display: flex; margin-left: -20px; }
-
-  /* Slide: fixed width, padding-left creates the 20px gap between cards */
-  .embla-slide { flex: 0 0 clamp(300px, 30vw, 480px); min-width: 0; padding-left: 20px; }
+  .embla-track { display: flex; touch-action: pan-y pinch-zoom; }
+  .embla-slide { flex: 0 0 clamp(280px, 23.5vw, 420px); min-width: 0; padding-left: 24px; }
 
   .review {
     height: 100%;
     background: var(--color-navy); color: var(--color-white);
-    border-radius: 14px; padding: 20px; user-select: none;
+    border-radius: 14px; padding: 24px 28px; user-select: none;
     transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
   }
   .review:hover { transform: translateY(-6px); box-shadow: var(--shadow-md); background: var(--color-navy-dark); }
-  .review-head { display: flex; align-items: center; gap: 8px; font-family: var(--font-sub); font-weight: 700; font-size: 1.4rem; }
-  .review-stars { display: flex; gap: 4px; margin: 6px 0 10px; }
+  .review-head { display: flex; align-items: center; gap: 8px; font-family: var(--font-sub); font-weight: 700; font-size: 1.5rem; }
+  .review-stars { display: flex; gap: clamp(8px, 1.2vw, 18px); margin: 6px 0 10px; }
   .review p { font-size: clamp(0.85rem, 1vw, 1rem); line-height: 1.5; }
 
   /* ---------- Mobile ---------- */
   @media (max-width: 900px) {
-    .how-grid { grid-template-columns: 1fr; }
+    .how-grid { grid-template-columns: 1fr; gap: var(--space-lg); }
+    .step { min-height: 0; }
+    .step p { font-size: 0.8rem; }
   }
-  @media (max-width: 600px) {
+  @media (max-width: 480px) {
     .hero { border-radius: 20px; }
     .steps { grid-template-columns: 1fr; }
     .about-box { border-radius: 20px; }
@@ -172,6 +194,11 @@ const css = `
 `;
 
 // ----- Content -----
+
+// Fill from the database/API later: { name: '...', lat: 14.6, lng: 121.0 }
+const bloodBanks = [];
+const dot = { radius: 9, color: '#cc0000', fillColor: '#cc0000', fillOpacity: 0.85 };
+
 const donorSteps = [
   { title: 'Create Your Profile & Log In', text: 'Sign up with your basic details, blood type, and medical history, or log in with credentials provided by a partner blood bank and select Donor as your account type.' },
   { title: 'Explore Drives & Check Compatibility', text: 'Browse nearby blood banks, upcoming donation drives, and compatible blood types right from your personalized dashboard.' },
@@ -198,19 +225,53 @@ function Home() {
   const [searched, setSearched] = useState(false);
 
   // Draggable carousel (Embla handles mouse and touch dragging)
-    const [emblaRef] = useEmblaCarousel({ loop: true, align: 'start', dragFree: true });
-    const loopedReviews = [...reviews, ...reviews, ...reviews]; 
+  const [emblaRef] = useEmblaCarousel(
+    { loop: true, align: 'start', dragFree: true },
+    [AutoScroll({ speed: 1, stopOnInteraction: false, stopOnMouseEnter: true })]
+  ); 
+  const loopedReviews = [...reviews, ...reviews, ...reviews];
 
   // Shows the "Nearest bloodbank" bar after a search.
   // Real results and map markers get connected later.
-  function handleSearch(e) {
-    e.preventDefault();
-    setSearched(query.trim() !== '');
-  }
+  const mapEl = useRef(null);
+  const map = useRef(null);
+  const pin = useRef(null);
 
-  // "Get to know us" button scrolls to the About section
-  function scrollToAbout() {
-    document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => {
+    if (map.current) return;
+    map.current = L.map(mapEl.current, { scrollWheelZoom: false }).setView([14.5995, 120.9842], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map.current);
+    bloodBanks.forEach((b) => L.circleMarker([b.lat, b.lng], dot).bindPopup(b.name).addTo(map.current));
+    const t = setTimeout(() => map.current?.invalidateSize(), 900);
+    return () => {
+      clearTimeout(t);
+      map.current?.remove();
+      map.current = null;
+    };
+  }, []);
+
+  // Looks the place up on OpenStreetMap (Nominatim) and flies the map there
+  async function handleSearch(e) {
+    e.preventDefault();
+    const q = query.trim();
+    if (!q) return setSearched(false);
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&q=${encodeURIComponent(q)}`
+      );
+      const [hit] = await res.json();
+      setSearched(Boolean(hit));
+      if (!hit) return;
+      const pos = [parseFloat(hit.lat), parseFloat(hit.lon)];
+      pin.current?.remove();
+      pin.current = L.circleMarker(pos, { ...dot, color: '#0f0fd4', fillColor: '#0f0fd4' }).addTo(map.current);
+      map.current.flyTo(pos, 14);
+    } catch {
+      setSearched(false); // offline or blocked
+    }
   }
 
   return (
@@ -232,7 +293,7 @@ function Home() {
               </p>
               <div className="hero-actions">
                 <Button to="/signin">Sign in</Button>
-                <Button variant="secondary" onClick={scrollToAbout}>Get to know us</Button>
+                <Button to="/about" variant="secondary">Get to know us</Button>
               </div>
             </div>
           </div>
@@ -272,7 +333,7 @@ function Home() {
         </Reveal>
       </section>
 
-      {/* 3. BLOODBANKS: search bar, "nearest" bar, map placeholder (full width) */}
+      {/* 3. BLOODBANKS */}
       <section className="section">
         <Reveal>
           <div className="container">
@@ -282,27 +343,21 @@ function Home() {
             <form className="bb-form" onSubmit={handleSearch}>
               <MapPin className="bb-pin" size={26} />
               <div className="bb-bar">
-                <input
-                  className="bb-input"
-                  type="text"
+                <input className="bb-input" type="text" aria-label="Location"
                   placeholder="Enter your location, e.g Quezon City, Manila"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <button className="bb-submit" type="submit" aria-label="Search">
-                  <Search size={20} />
-                </button>
+                  value={query} onChange={(e) => setQuery(e.target.value)} />
+                <button className="bb-submit" type="submit" aria-label="Search"><Search size={20} /></button>
               </div>
             </form>
 
             {searched && (
               <div className="bb-nearest">
-                <MapPin className="bb-pin" size={26} />
-                <div className="bb-bar">Nearest bloodbank to you:</div>
+                <div className="bb-bar"><MapPin className="bb-pin" size={22} /> Nearest bloodbank to you:</div>
               </div>
             )}
+
+            <div className="bb-map" ref={mapEl} />
           </div>
-          <div className="bb-map">Map view</div>
         </Reveal>
       </section>
 
@@ -322,13 +377,13 @@ function Home() {
       </section>
 
       {/* 5. REVIEWS: draggable carousel */}
-      <section className="container section">
+      <section className="section">
         <Reveal>
-          <h2 className="rev-title">What people says about us</h2>
-          <p className="rev-sub">
-            Hear about how fluidly connects people and lives together seamlessly and conveniently.
-          </p>
-            <div className="embla" ref={emblaRef}>
+          <div className="rev-intro">
+            <h2 className="rev-title">What people says about us</h2>
+            <p className="rev-sub">Hear about how fluidly connects people and lives together seamlessly and conveniently.</p>
+          </div>
+          <div className="embla" ref={emblaRef}>
             <div className="embla-track">
               {loopedReviews.map((r, i) => (
                 <div className="embla-slide" key={`${r.name}-${i}`}>

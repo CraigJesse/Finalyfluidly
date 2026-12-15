@@ -3,15 +3,7 @@ import { SiGmail } from 'react-icons/si';
 import { FaFacebook } from 'react-icons/fa';
 import logo from '../assets/logo/logo-white.svg';
 
-/* ------------------------------------------------------------------
-   FOOTER COMPONENT (JSX + CSS in one file)
-
-   Red footer shown on every page, in three columns:
-   1. White logo + slogan
-   2. Page links
-   3. Contact email and Facebook
-   Columns stack on small screens.
-------------------------------------------------------------------- */
+/*  FOOTER COMPONENT (JSX + CSS in one file) */
 
 const css = `
   .footer {
@@ -89,6 +81,14 @@ const css = `
       justify-content: start;
     }
   }
+
+.footer { padding-top: 0; }                    
+.footer-grid { align-items: center; }          
+.footer-logo img { height: clamp(80px, 8.8vw, 128px); }
+.footer-slogan { font-size: clamp(1.4rem, 2.1vw, 2rem); max-width: 240px; } /* wraps to 3 lines like Figma */
+.footer-links { font-size: clamp(1rem, 1.4vw, 1.3rem); }
+.footer-connect-title { font-size: clamp(1rem, 1.3vw, 1.25rem); max-width: 320px; }
+.footer-contact { font-size: clamp(1rem, 1.3vw, 1.25rem); }
 `;
 
 function Footer() {
