@@ -25,6 +25,7 @@ function App() {
       <Navbar />
       <main>
        
+    
     <Routes>
         {/* Homepage */}
         <Route path="/" element={<Home />} />
@@ -35,9 +36,9 @@ function App() {
         <Route path="/signup" element={<Signup />} />
 
         {/* Account and profile pages */}
-        <Route path="/account" element={<Profile />} />
-        <Route path="/profile" element={<Profile />} />
+        <Route path="/account" element={<ProfileSetup />} />
         <Route path="/profile-setup" element={<ProfileSetup />} />
+        <Route path="/profile" element={<Profile />} />
 
         {/* Other pages - under development */}
         <Route path="/donate" element={<ComingSoon title="Donate" />} />
@@ -45,6 +46,7 @@ function App() {
         <Route path="/about" element={<ComingSoon title="About Us" />} />
         <Route path="/contact" element={<ComingSoon title="Contact us" />} />
     </Routes>
+
 
       </main>
       <Footer />
