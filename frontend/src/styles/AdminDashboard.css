@@ -459,14 +459,14 @@ td,th {
   color: #10104f;
   margin: 0;
 }
-
-/* Donut Chart */
+/* Request Status Donut Chart */
 
 .request-donut {
   width: 180px;
   height: 180px;
+  aspect-ratio: 1 / 1;
   border-radius: 50%;
-  margin: 24px auto;
+  margin: 20px auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -490,26 +490,20 @@ td,th {
 }
 
 .request-donut-center span {
-  font-family: 'Segoe UI', sans-serif;
   font-size: 13px;
   color: #777777;
 }
 
-/* Chart Legend */
-
 .request-status-legend {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 24px;
+  gap: 14px;
 }
 
 .request-status-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: 'Segoe UI', sans-serif;
-  font-size: 15px;
 }
 
 .request-status-dot {
@@ -531,5 +525,4 @@ td,th {
 .request-status-row strong {
   min-width: 25px;
   text-align: right;
-  font-size: 16px;
 }

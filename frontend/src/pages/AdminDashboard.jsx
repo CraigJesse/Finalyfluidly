@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import '../styles/AdminDashboard.css';
 
 // Sample data. Replace with API responses when connecting the backend.
@@ -107,15 +107,14 @@ function BloodStockChart() {
 }
 
 function RequestStatus() {
-  const requestStatuses = [
-    { label: 'Fulfilled', count: 55, color: '#86c995' },
-    { label: 'Pending', count: 20, color: '#e9d77a' },
-    { label: 'Processing', count: 10, color: '#ed9b9b' },
-    { label: 'Cancelled', count: 5, color: '#d1d5db' },
-  ];
+  const statuses = requestStatuses.map(([label, count, color]) => ({
+  label,
+  count,
+  color,
+}));
 
   // Calculate total requests
-  const total = requestStatuses.reduce(
+  const total = 	statuses.reduce(
     (sum, status) => sum + status.count,
     0
   );
@@ -123,7 +122,7 @@ function RequestStatus() {
   // Generate donut chart segments
   let currentPercentage = 0;
 
-  const chartSegments = requestStatuses.map((status) => {
+  const chartSegments = statuses.map((status) => {
     const start = currentPercentage;
     currentPercentage += (status.count / total) * 100;
 
@@ -131,7 +130,7 @@ function RequestStatus() {
   });
 
   return (
-    <section className="request-status-card">
+    <section className="panel request-status-card">
       <div className="request-status-header">
         <h3>Request Status</h3>
       </div>
