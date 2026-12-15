@@ -2,11 +2,10 @@ import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
-import Signup from "./pages/Signup";
-import Login from "./pages/Login";
-import ProfileSetup from "./pages/ProfileSetup";
-import Profile from "./pages/Profile";
-
+import Signup from './pages/SignupPage';
+import Login from './pages/LoginPage';
+import ProfileSetup from './pages/ProfileSetupPage';
+import Profile from './pages/ProfilePage';
 
 // Temporary page for links whose design isn't built yet.
 // Replace each with a real page file as it gets built.
