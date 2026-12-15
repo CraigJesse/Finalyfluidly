@@ -1,15 +1,18 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import IconField from "../components/IconField.jsx";
 import GoogleIcon from "../components/icons/GoogleIcon.jsx";
 import LockIcon from "../components/icons/LockIcon.jsx";
 import UserIcon from "../components/icons/UserIcon.jsx";
 import usePageTitle from "../lib/usePageTitle.js";
+import { useAuth } from "../auth/AuthContext.jsx";
 
 export default function LoginPage() {
   usePageTitle("Log In | Fluidly");
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
 
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
@@ -22,6 +25,13 @@ export default function LoginPage() {
       setMessage("Please enter your User ID and password.");
       return;
     }
+
+    // Admin account: go to the admin portal (or the admin page they tried to open)
+    if (login(userId, password)) {
+      navigate(location.state?.from || "/admin", { replace: true });
+      return;
+    }
+
     // Demo only: there is no real authentication
     navigate("/profile");
   }

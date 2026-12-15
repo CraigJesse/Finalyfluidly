@@ -1,70 +1,53 @@
-import { Routes, Route, Outlet } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
-import Home from './pages/Home';
-import Signup from './pages/SignupPage';
-import Login from './pages/LoginPage';
-import ProfileSetup from './pages/ProfileSetupPage';
-import Profile from './pages/ProfilePage';
-import AdminDashboard from './pages/AdminDashboard';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
-// Temporary page for links whose design isn't built yet.
-// Replace each with a real page file as it gets built.
-function ComingSoon({ title }) {
-  return (
-    <section className="container" style={{ padding: 'var(--space-xl) 0' }}>
-      <h1>{title}</h1>
-      <p>This page is coming soon.</p>
-    </section>
-  );
-}
+// your existing pages (adjust paths below to match your real routes)
+import Home from './pages/Home.jsx';
+import About from './pages/About.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import SignupPage from './pages/SignupPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
+import ProfileSetupPage from './pages/ProfileSetupPage.jsx';
 
-function PublicLayout() {
-  return (
-    <div className="app-shell">
-      <Navbar />
-      <main>
-        <Outlet />
-      </main>
-      <Footer />
-    </div>
-  );
-}
+// admin portal
+import RequireAuth from './auth/RequireAuth.jsx';
+import AdminLayout from './components/AdminLayout.jsx';
+import Overview from './pages/Overview.jsx';
+import BloodInventory from './pages/BloodInventory.jsx';
+import BloodTypeRecord from './pages/BloodTypeRecord.jsx';
+import PatientRequests from './pages/PatientRequests.jsx';
+import DonationRecord from './pages/DonationRecord.jsx';
+import DonorDatabase from './pages/DonorDatabase.jsx';
+import PatientDatabase from './pages/PatientDatabase.jsx';
 
-// Navbar and Footer wrap every page; only the middle changes by URL.
-// Application routes
-function App() {
+export default function App() {
   return (
     <Routes>
-      {/* Public-facing pages */}
-      <Route element={<PublicLayout />}>
+      {/* ---- your existing routes ---- */}
+      <Route path="/" element={<Home />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/profile" element={<ProfilePage />} />
+      <Route path="/profile-setup" element={<ProfileSetupPage />} />
 
-        {/* Homepage */}
-        <Route path="/" element={<Home />} />
-
-        {/* Authentication pages */}
-        <Route path="/signin" element={<Login />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-
-        {/* Account and profile pages */}
-        <Route path="/account" element={<ProfileSetup />} />
-        <Route path="/profile-setup" element={<ProfileSetup />} />
-        <Route path="/profile" element={<Profile />} />
-
-        {/* Other pages - under development */}
-        <Route path="/donate" element={<ComingSoon title="Donate" />} />
-        <Route path="/request" element={<ComingSoon title="Request" />} />
-        <Route path="/about" element={<ComingSoon title="About Us" />} />
-        <Route path="/contact" element={<ComingSoon title="Contact us" />} />
-
+      {/* ---- admin portal (needs admin login) ---- */}
+      <Route
+        path="/admin"
+        element={
+          <RequireAuth>
+            <AdminLayout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<Overview />} />
+        <Route path="inventory" element={<BloodInventory />} />
+        <Route path="inventory/:typeId" element={<BloodTypeRecord />} />
+        <Route path="requests" element={<PatientRequests />} />
+        <Route path="donations" element={<DonationRecord />} />
+        <Route path="donors" element={<DonorDatabase />} />
+        <Route path="patients" element={<PatientDatabase />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
-
-      {/* Admin pages */}
-      <Route path="/admin" element={<AdminDashboard />} />
-      <Route path="/admin/dashboard" element={<AdminDashboard />} />
     </Routes>
   );
 }
-
-export default App;
