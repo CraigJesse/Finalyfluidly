@@ -1,36 +1,70 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import Home from './pages/Home';
+import Signup from './pages/SignupPage';
+import Login from './pages/LoginPage';
+import ProfileSetup from './pages/ProfileSetupPage';
+import Profile from './pages/ProfilePage';
 
-// your existing pages (adjust paths below to match your real routes)
-import Home from './pages/Home.jsx';
-import About from './pages/About.jsx';
-import LoginPage from './pages/LoginPage.jsx';
-import SignupPage from './pages/SignupPage.jsx';
-import ProfilePage from './pages/ProfilePage.jsx';
-import ProfileSetupPage from './pages/ProfileSetupPage.jsx';
+// Admin portal
+import RequireAuth from './auth/RequireAuth';
+import AdminLayout from './components/AdminLayout';
+import Overview from './pages/Overview';
+import BloodInventory from './pages/BloodInventory';
+import BloodTypeRecord from './pages/BloodTypeRecord';
+import PatientRequests from './pages/PatientRequests';
+import DonationRecord from './pages/DonationRecord';
+import DonorDatabase from './pages/DonorDatabase';
+import PatientDatabase from './pages/PatientDatabase';
 
-// admin portal
-import RequireAuth from './auth/RequireAuth.jsx';
-import AdminLayout from './components/AdminLayout.jsx';
-import Overview from './pages/Overview.jsx';
-import BloodInventory from './pages/BloodInventory.jsx';
-import BloodTypeRecord from './pages/BloodTypeRecord.jsx';
-import PatientRequests from './pages/PatientRequests.jsx';
-import DonationRecord from './pages/DonationRecord.jsx';
-import DonorDatabase from './pages/DonorDatabase.jsx';
-import PatientDatabase from './pages/PatientDatabase.jsx';
+// Temporary page for links whose design isn't built yet.
+// Replace each with a real page file as it gets built.
+function ComingSoon({ title }) {
+  return (
+    <section className="container" style={{ padding: 'var(--space-xl) 0' }}>
+      <h1>{title}</h1>
+      <p>This page is coming soon.</p>
+    </section>
+  );
+}
 
-export default function App() {
+// Your public website: Navbar and Footer wrap every page; only the middle changes by URL.
+function PublicSite() {
+  return (
+    <div className="app-shell">
+      <Navbar />
+      <main>
+        <Routes>
+          {/* Homepage */}
+          <Route path="/" element={<Home />} />
+
+          {/* Authentication pages */}
+          <Route path="/signin" element={<Login />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+
+          {/* Account and profile pages */}
+          <Route path="/account" element={<ProfileSetup />} />
+          <Route path="/profile-setup" element={<ProfileSetup />} />
+          <Route path="/profile" element={<Profile />} />
+
+          {/* Other pages - under development */}
+          <Route path="/donate" element={<ComingSoon title="Donate" />} />
+          <Route path="/request" element={<ComingSoon title="Request" />} />
+          <Route path="/about" element={<ComingSoon title="About Us" />} />
+          <Route path="/contact" element={<ComingSoon title="Contact us" />} />
+        </Routes>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function App() {
   return (
     <Routes>
-      {/* ---- your existing routes ---- */}
-      <Route path="/" element={<Home />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
-      <Route path="/profile" element={<ProfilePage />} />
-      <Route path="/profile-setup" element={<ProfileSetupPage />} />
-
-      {/* ---- admin portal (needs admin login) ---- */}
+      {/* Admin portal: needs admin login, no public navbar/footer */}
       <Route
         path="/admin"
         element={
@@ -48,6 +82,11 @@ export default function App() {
         <Route path="patients" element={<PatientDatabase />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
+
+      {/* Everything else is the public website */}
+      <Route path="*" element={<PublicSite />} />
     </Routes>
   );
 }
+
+export default App;

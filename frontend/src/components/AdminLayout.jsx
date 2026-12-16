@@ -10,12 +10,12 @@ import logo from '../assets/logo/logo-white.svg';
 ------------------------------------------------------------------- */
 
 const NAV = [
-  { to: '/', label: 'Overview', end: true },
-  { to: '/inventory', label: 'Blood Inventory' },
-  { to: '/requests', label: 'Patient Requests' },
-  { to: '/donations', label: 'Donation Record' },
-  { to: '/donors', label: 'Donor Database' },
-  { to: '/patients', label: 'Patient Database' },
+  { to: '/admin', label: 'Overview', end: true },
+  { to: '/admin/inventory', label: 'Blood Inventory' },
+  { to: '/admin/requests', label: 'Patient Requests' },
+  { to: '/admin/donations', label: 'Donation Record' },
+  { to: '/admin/donors', label: 'Donor Database' },
+  { to: '/admin/patients', label: 'Patient Database' },
 ];
 
 function AdminLayout() {
