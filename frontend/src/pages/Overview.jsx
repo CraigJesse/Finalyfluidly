@@ -90,7 +90,7 @@ function Overview() {
           <section className="card">
             <div className="section-row">
               <h2 className="section-title">Recent Patient Request</h2>
-              <Link to="/requests" className="link-red" style={{ margin: 0 }}>
+              <Link to="/admin/requests" className="link-red" style={{ margin: 0 }}>
                 View all
               </Link>
             </div>
@@ -113,7 +113,7 @@ function Overview() {
                 </div>
               ))}
             </div>
-            <Link to="/inventory" className="link-red">
+            <Link to="/admin/inventory" className="link-red">
               View Blood Inventory
             </Link>
           </section>

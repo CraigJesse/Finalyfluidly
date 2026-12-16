@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PageHeader from '../components/PageHeader.jsx';
 import StatCard from '../components/StatCard.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -8,6 +8,11 @@ import { COMPATIBLE_DONORS } from '../data/mock.js';
 
 const STATUS_FILTERS = ['All', 'Pending', 'Approved', 'Processing', 'Fulfilled', 'Cancelled'];
 
+// Colored pill so the status can be read at a glance (styles are in admin.css)
+function StatusBadge({ status }) {
+  return <span className={`status-badge ${status.toLowerCase()}`}>{status}</span>;
+}
+
 function PatientRequests() {
   const { requests, bloodTypes, approveRequest, markNoStock } = useData();
 
@@ -15,6 +20,10 @@ function PatientRequests() {
   const [status, setStatus] = useState('All');
   const [selectedId, setSelectedId] = useState(requests[0]?.id);
   const [donorType, setDonorType] = useState('');
+
+  // Used to bring the details panel into view after the admin picks a row
+  const panelRef = useRef(null);
+  const picked = useRef(false);
 
   const count = (s) => requests.filter((r) => r.status === s).length;
 
@@ -41,6 +50,12 @@ function PatientRequests() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, requests]);
 
+  // Scroll to the details panel when the admin clicks a different row
+  useEffect(() => {
+    if (!picked.current) return;
+    panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [selectedId]);
+
   const canAct = selected && ['Pending', 'Processing'].includes(selected.status);
 
   const columns = [
@@ -49,9 +64,10 @@ function PatientRequests() {
     { key: 'bloodType', header: 'Blood Type', render: (r) => <span className="red-text">{r.bloodType}</span> },
     { key: 'units', header: 'Units Needed' },
     { key: 'date', header: 'Request Date' },
+    { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
     {
       key: 'action',
-      header: 'Status',
+      header: 'Action',
       render: (r) =>
         r.id === selectedId ? (
           'Selected'
@@ -74,24 +90,41 @@ function PatientRequests() {
 
         <section className="card">
           <h2 className="section-title">Patient Blood Request</h2>
+
+          {/* Status tabs with counts (replaces the unlabeled dropdown) */}
+          <div className="status-tabs" role="tablist" aria-label="Filter requests by status">
+            {STATUS_FILTERS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="tab"
+                aria-selected={status === s}
+                className={`status-tab${status === s ? ' active' : ''}`}
+                onClick={() => setStatus(s)}
+              >
+                {s} <span>{s === 'All' ? requests.length : count(s)}</span>
+              </button>
+            ))}
+          </div>
+
           <Toolbar
             placeholder="Search request ID or patient name..."
             query={query}
             onQuery={setQuery}
-            filterValue={status}
-            onFilter={setStatus}
-            filterOptions={STATUS_FILTERS}
           />
           <DataTable
             columns={columns}
             rows={rows}
             rowClassName={(r) => (r.id === selectedId ? 'selected' : '')}
-            onRowClick={(r) => setSelectedId(r.id)}
+            onRowClick={(r) => {
+              picked.current = true;
+              setSelectedId(r.id);
+            }}
           />
         </section>
 
         {selected && (
-          <section className="card match-panel">
+          <section className="card match-panel" ref={panelRef}>
             <div>
               <h2 className="section-title">Request Details</h2>
               <p className="page-subtitle">{selected.id}</p>
@@ -114,7 +147,9 @@ function PatientRequests() {
                 </div>
                 <div>
                   <p className="field-label">Status</p>
-                  <p className="field-value">{selected.status}</p>
+                  <p className="field-value">
+                    <StatusBadge status={selected.status} />
+                  </p>
                 </div>
               </div>
             </div>
@@ -147,13 +182,29 @@ function PatientRequests() {
                 </div>
                 <ul className="match-stock">
                   {matches.map((m) => (
-                    <li key={m.label}>
+                    <li key={m.label} className={m.available < selected.units ? 'short' : ''}>
                       <span>{m.label}</span>
-                      <span>{m.available === 0 ? 'No Stock' : `${m.available} Available`}</span>
+                      <span>
+                        {m.available === 0
+                          ? 'No Stock'
+                          : `${m.available} Available${m.available < selected.units ? ' (short)' : ''}`}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </div>
+
+              {/* Explains why the buttons are disabled instead of leaving the admin guessing */}
+              {!canAct && (
+                <p className="match-hint">
+                  This request is already {selected.status.toLowerCase()}, so no further action is needed.
+                </p>
+              )}
+              {canAct && usable.length === 0 && (
+                <p className="match-hint warn">
+                  No compatible blood type has {selected.units} unit{selected.units > 1 ? 's' : ''} in stock.
+                </p>
+              )}
 
               <div className="match-actions">
                 <button
@@ -168,7 +219,7 @@ function PatientRequests() {
                   disabled={!canAct || !donorType}
                   onClick={() => approveRequest(selected.id, donorType)}
                 >
-                  Approve &amp; Release Unit
+                  Approve &amp; Release {selected.units} Unit{selected.units > 1 ? 's' : ''}
                 </button>
               </div>
             </div>

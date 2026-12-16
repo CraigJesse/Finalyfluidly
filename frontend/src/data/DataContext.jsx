@@ -67,17 +67,18 @@ export function DataProvider({ children }) {
 
   // Records a new donation: adds it to the donor's history, the donation
   // list, and the inventory for that blood type.
-  const recordDonation = (donorId) => {
+  // `details` comes from the Record Donation form: { bloodType, date, location, units }
+  const recordDonation = (donorId, details = {}) => {
     const donor = donors.find((d) => d.id === donorId);
     if (!donor) return;
     const donation = {
       id: `DN-${1001 + donations.length}`,
       donorId: donor.id,
       donorName: donor.name,
-      bloodType: donor.bloodType,
-      date: today(),
-      location: 'Sta. Mesa Branch',
-      units: 1,
+      bloodType: details.bloodType ?? donor.bloodType,
+      date: details.date ?? today(),
+      location: details.location ?? 'Sta. Mesa Branch',
+      units: details.units ?? 1,
       contact: donor.contact,
     };
     setDonations((list) => [donation, ...list]);
@@ -96,7 +97,7 @@ export function DataProvider({ children }) {
     );
     setBloodTypes((list) =>
       list.map((b) =>
-        b.label === donor.bloodType ? { ...b, available: b.available + 1 } : b
+        b.label === donation.bloodType ? { ...b, available: b.available + donation.units } : b
       )
     );
   };

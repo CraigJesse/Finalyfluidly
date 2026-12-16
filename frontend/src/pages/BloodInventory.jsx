@@ -34,7 +34,7 @@ function BloodInventory() {
       key: 'action',
       header: 'Action',
       render: (b) => (
-        <Link to={`/inventory/${b.id}`} className="btn btn-light btn-sm">
+        <Link to={`/admin/inventory/${b.id}`} className="btn btn-light btn-sm">
           View Units <IoArrowForward />
         </Link>
       ),
@@ -60,7 +60,7 @@ function BloodInventory() {
           </div>
           <div className="tile-row">
             {bloodTypes.map((b) => (
-              <Link to={`/inventory/${b.id}`} className="tile" key={b.id}>
+              <Link to={`/admin/inventory/${b.id}`} className="tile" key={b.id}>
                 <Drop label={b.label} />
                 <span className="tile-value">{b.available}</span>
                 <span className="tile-unit">units</span>

@@ -6,6 +6,7 @@ import Toolbar from '../components/Toolbar.jsx';
 import Modal from '../components/Modal.jsx';
 import Field from '../components/Field.jsx';
 import PersonForm from '../components/PersonForm.jsx';
+import RecordDonationModal from '../components/RecordDonationModal.jsx';
 import { useData } from '../data/DataContext.jsx';
 
 const SEX_FILTERS = ['All', 'Female', 'Male'];
@@ -16,6 +17,7 @@ function DonorDatabase() {
   const [sex, setSex] = useState('All');
   const [openId, setOpenId] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   const rows = donors.filter(
     (d) =>
@@ -67,7 +69,13 @@ function DonorDatabase() {
       {adding && <PersonForm title="Add Donor" onClose={() => setAdding(false)} onSubmit={addDonor} />}
 
       {open && (
-        <Modal onClose={() => setOpenId(null)} label="Donor details">
+        <Modal
+          onClose={() => {
+            setRecording(false);
+            setOpenId(null);
+          }}
+          label="Donor details"
+        >
           <div className="modal-head">
             <div className="modal-avatar" />
             <div>
@@ -107,7 +115,7 @@ function DonorDatabase() {
           <hr />
           <div className="modal-section-row">
             <h3 className="modal-section" style={{ margin: 0 }}>Donation History</h3>
-            <button className="btn btn-primary btn-sm" onClick={() => recordDonation(open.id)}>
+            <button className="btn btn-primary btn-sm" onClick={() => setRecording(true)}>
               <IoAdd /> Record Donation
             </button>
           </div>
@@ -133,6 +141,14 @@ function DonorDatabase() {
           </table>
           {open.history.length === 0 && <p className="empty-note">No donations recorded yet.</p>}
         </Modal>
+      )}
+
+      {open && recording && (
+        <RecordDonationModal
+          donor={open}
+          onClose={() => setRecording(false)}
+          onSubmit={(details) => recordDonation(open.id, details)}
+        />
       )}
     </>
   );

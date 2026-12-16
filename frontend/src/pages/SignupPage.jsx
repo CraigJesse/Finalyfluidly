@@ -8,6 +8,7 @@ import MailIcon from "../components/icons/MailIcon.jsx";
 import UserIcon from "../components/icons/UserIcon.jsx";
 import { STORAGE_KEYS, generateUserId, saveJSON } from "../lib/storage.js";
 import usePageTitle from "../lib/usePageTitle.js";
+import { useData } from "../data/DataContext.jsx";
 
 const PASSWORD_RULES = [
   { id: "length", label: "Must be 8 to 16 characters long", check: (v) => v.length >= 8 && v.length <= 16 },
@@ -18,6 +19,7 @@ const PASSWORD_RULES = [
 export default function SignupPage() {
   usePageTitle("Sign Up | Fluidly");
   const navigate = useNavigate();
+  const { donors } = useData();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -37,10 +39,16 @@ export default function SignupPage() {
       return;
     }
 
+    // If an admin already registered a donor with this email, link the new
+    // account to that record so the donor can see their donation history.
+    const cleanEmail = email.trim();
+    const match = donors.find((d) => d.email && d.email.toLowerCase() === cleanEmail.toLowerCase());
+
     saveJSON(STORAGE_KEYS.user, {
       fullName: fullName.trim(),
-      email: email.trim(),
-      userId: generateUserId(),
+      email: cleanEmail,
+      userId: match ? match.id : generateUserId(),
+      donorId: match ? match.id : null,
     });
     navigate("/profile-setup");
   }

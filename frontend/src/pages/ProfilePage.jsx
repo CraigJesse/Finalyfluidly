@@ -6,12 +6,16 @@ import ContactDetails from "../components/ContactDetails.jsx";
 import ImageIcon from "../components/icons/ImageIcon.jsx";
 import { STORAGE_KEYS, loadJSON } from "../lib/storage.js";
 import usePageTitle from "../lib/usePageTitle.js";
+import { useData } from "../data/DataContext.jsx";
 
 export default function ProfilePage() {
   usePageTitle("My Profile | Fluidly");
   const navigate = useNavigate();
 
-  const user = loadJSON(STORAGE_KEYS.user);
+  const { donors } = useData();
+  const user = loadJSON(STORAGE_KEYS.user) || {};
+  // The donor record an admin created for this email (if any)
+  const donor = donors.find((d) => d.id === user.donorId);
   const profile = loadJSON(STORAGE_KEYS.profile);
   const fieldProps = { values: profile, readOnly: true };
 
@@ -34,6 +38,41 @@ export default function ProfilePage() {
         <HealthDetails {...fieldProps} />
         <ContactDetails {...fieldProps} />
       </div>
+
+      {donor && (
+        <section className="donation-history">
+          <h2 className="donation-history-title">My Donations</h2>
+          <div className="donation-stats">
+            <div><span>Total Donations</span><b>{donor.totalDonations}</b></div>
+            <div><span>Available Credits</span><b>{donor.credits}</b></div>
+            <div><span>Last Donation</span><b>{donor.lastDonation}</b></div>
+          </div>
+          {donor.history.length === 0 ? (
+            <p className="donation-empty">No donations recorded yet.</p>
+          ) : (
+            <table className="donation-table">
+              <thead>
+                <tr>
+                  <th>Donation ID</th>
+                  <th>Date</th>
+                  <th>Location</th>
+                  <th>Units</th>
+                </tr>
+              </thead>
+              <tbody>
+                {donor.history.map((h) => (
+                  <tr key={h.id}>
+                    <td>{h.id}</td>
+                    <td>{h.date}</td>
+                    <td>{h.location}</td>
+                    <td>{h.units}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
       <div className="step-actions">
         <button className="btn btn-grey" type="button" onClick={() => navigate("/login")}>
