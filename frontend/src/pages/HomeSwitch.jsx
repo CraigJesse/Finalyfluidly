@@ -4,7 +4,7 @@ import RequesterDashboard from './RequesterDashboard';
 
 // Mock login until AuthContext exists.
 // null = logged out (landing page), 'donor', or 'requester'
-const mockRole = 'requester';
+const mockRole = 'null';
 
 function HomeSwitch() {
   if (mockRole === 'donor') return <DonorDashboard />;
