@@ -193,7 +193,7 @@ const trackerSteps = [
 
 // Mock active request. step = index of the latest stage reached (0 to 3).
 // times = when each stage was reached (null if not yet). Set request to null for "no active request".
-const request = {
+const mockRequest = {
   bloodType: 'A+',
   pints: 2,
   place: 'Quezon City Blood Bank',
@@ -258,6 +258,7 @@ const distanceKm = (a, b) => {
 const dot = { radius: 9, color: '#cc0000', fillColor: '#cc0000', fillOpacity: 0.85 };
 
 function RequesterDashboard() {
+  const request = JSON.parse(localStorage.getItem('fluidly-request')) || mockRequest;
   const compatible = canReceiveFrom[patient.bloodType] ?? [];
 
   // ----- Request tracker -----
