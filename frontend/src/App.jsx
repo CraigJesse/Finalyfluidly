@@ -4,6 +4,7 @@ import Footer from './components/Footer';
 import HomeSwitch from './pages/HomeSwitch';
 import About from './pages/AboutUs';
 import Contact from './pages/Contact';
+import Request from './pages/RequestForm';
 
 // Temporary page for links whose design isn't built yet.
 // Replace each with a real page file as it gets built.
@@ -26,7 +27,7 @@ function App() {
           <Route path="/" element={<HomeSwitch />} />
           <Route path="/account" element={<ComingSoon title="Account" />} />
           <Route path="/donate" element={<ComingSoon title="Donate" />} />
-          <Route path="/request" element={<ComingSoon title="Request" />} />
+          <Route path="/request" element={<Request />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/signin" element={<ComingSoon title="Sign in" />} />
