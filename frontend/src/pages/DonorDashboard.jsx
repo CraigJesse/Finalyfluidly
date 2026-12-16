@@ -1,5 +1,6 @@
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Droplet, CalendarDays } from 'lucide-react';
+import { Droplet, CalendarDays, X, MapPin } from 'lucide-react';
 import Reveal from '../components/Reveal';
 
 /* ==== DONOR DASHBOARD ==== */
@@ -34,16 +35,28 @@ const css = `
     margin: var(--space-md) auto;
   }
   .dd-welcome { font-size: clamp(1.8rem, 3vw, 2.8rem); line-height: 1.15; }
-  .dd-meta { display: flex; justify-content: space-between; align-items: flex-end; margin-top: var(--space-sm); }
-  .dd-status { display: flex; align-items: center; gap: 8px; font-family: var(--font-sub); font-size: 1.4rem; }
-  .dd-status .dd-dot { background: var(--color-white); width: 14px; height: 14px; }
-  .dd-id { font-family: var(--font-sub); font-style: italic; font-size: 0.85rem; }
-  .dd-type {
-    background: var(--color-white); color: var(--color-primary);
-    border-radius: 16px; padding: 8px 20px; text-align: center;
-    font-family: var(--font-sub); font-size: 0.7rem; color: var(--color-text);
+  .dd-meta {
+    display: flex; flex-wrap: wrap; justify-content: space-between;
+    align-items: flex-start; gap: 12px; margin-top: 12px;
   }
-  .dd-type strong { display: block; font-family: var(--font-heading); font-size: 2rem; color: var(--color-primary); }
+  .dd-status {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-sub); font-size: clamp(1.2rem, 1.9vw, 1.7rem);
+  }
+  .dd-status .dd-dot { width: 22px; height: 22px; background: var(--color-white); }
+  .dd-id {
+    margin-left: 32px; /* lines up under "Active Donor", past the dot */
+    font-family: var(--font-sub); font-style: italic; font-size: 1rem;
+  }
+  .dd-type {
+    width: 130px; padding: 8px 0; text-align: center;
+    background: var(--color-white); color: var(--color-text); border-radius: 20px;
+    font-family: var(--font-sub); font-size: 0.75rem;
+  }
+  .dd-type strong {
+    display: block; font-family: var(--font-heading); font-weight: 400;
+    font-size: clamp(2.2rem, 3vw, 3rem); line-height: 1.1; color: var(--color-primary);
+  }
 
   /* ---------- Compatibility ---------- */
   .dd-bar {
@@ -55,26 +68,27 @@ const css = `
   .dd-note { font-family: var(--font-sub); font-style: italic; }
   .dd-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .dd-tile {
-    aspect-ratio: 1; display: grid; place-items: center;
+    aspect-ratio: 1; display: grid; place-items: center; cursor: pointer;
     background: var(--color-white); color: var(--color-primary);
     font-family: var(--font-heading); font-size: clamp(1.1rem, 1.8vw, 1.6rem);
     border: 1px solid var(--color-primary); border-radius: 16px; box-shadow: var(--shadow-sm);
-    transition: transform var(--transition), box-shadow var(--transition);
+    transition: transform var(--transition), box-shadow var(--transition),
+      background var(--transition), color var(--transition);
   }
-  .dd-tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+  .dd-tile:hover {
+    transform: translateY(-6px) scale(1.04); box-shadow: var(--shadow-md);
+    background: var(--color-primary); color: var(--color-white);
+  }
   .dd-request { transition: transform var(--transition), box-shadow var(--transition); }
   .dd-request:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 
   /* ---------- Tier banner ---------- */
   .dd-tier {
-    min-height: clamp(160px, 19vw, 270px); color: var(--color-white);
+    display: flex; flex-direction: column; gap: 10px;
+    min-height: clamp(180px, 19vw, 270px); color: var(--color-white);
     border-radius: clamp(20px, 2.4vw, 32px); padding: var(--space-md);
     background: linear-gradient(20deg, #ff3b3b 0%, #cc0000 50%, #8f0505 100%);
-    font-family: var(--font-sub); font-style: italic; font-weight: 700;
-    font-size: clamp(1.4rem, 2.4vw, 2.2rem);
-    display: flex; align-items: flex-start; gap: 12px;
   }
-  .dd-tier .dd-dot { width: 40px; height: 40px; background: var(--color-white); flex-shrink: 0; }
 
   /* ---------- History ---------- */
   .dd-box {
@@ -83,8 +97,16 @@ const css = `
   }
   .dd-hhead { display: flex; justify-content: space-between; align-items: center; padding: 12px var(--space-md); }
   .dd-hhead h3 { color: var(--color-primary); font-family: var(--font-sub); font-weight: 700; font-size: clamp(1.4rem, 2.2vw, 2rem); }
-  .dd-asof { display: flex; align-items: center; gap: 8px; font-style: italic; font-size: 0.85rem; }
-  .dd-list { display: flex; flex-direction: column; gap: var(--space-sm); }
+  .dd-asof { display: flex; align-items: center; gap: 8px; }
+  .dd-icon-btn {
+    background: none; color: var(--color-text); display: grid; place-items: center;
+    transition: transform var(--transition), color var(--transition);
+  }
+  .dd-icon-btn:hover { color: var(--color-primary); transform: translateY(-2px); }
+  .dd-datewrap { position: relative; display: grid; }
+  .dd-date-input { position: absolute; inset: 0; width: 100%; opacity: 0; pointer-events: none; }
+  .dd-empty { padding: var(--space-md); text-align: center; font-style: italic; }
+  .dd-list { display: flex; flex-direction: column; gap: var(--space-md); }
   .dd-item {
     display: flex; align-items: center; gap: var(--space-sm); padding: 14px var(--space-md);
     transition: transform var(--transition), box-shadow var(--transition);
@@ -98,9 +120,62 @@ const css = `
   .dd-near-title { font-size: clamp(1.8rem, 3.4vw, 3.2rem); color: var(--color-navy); line-height: 1.2; }
   .dd-near-title em { font-style: normal; color: var(--color-primary); }
   .dd-near {
+    display: flex; flex-direction: column; gap: var(--space-sm);
     border: 1px solid var(--color-navy); border-radius: 20px; box-shadow: var(--shadow-sm);
-    min-height: clamp(180px, 20vw, 280px); padding: var(--space-md);
+    min-height: clamp(180px, 20vw, 280px); padding: var(--space-sm);
   }
+
+/*---------- Tier banner contents ---------- */
+  .dd-tier-top {
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-sub); font-style: italic; font-weight: 700;
+    font-size: clamp(1.4rem, 2.4vw, 2.2rem);
+  }
+  .dd-tier-top .dd-dot { width: 40px; height: 40px; background: var(--color-white); flex-shrink: 0; }
+  .dd-credits { margin-top: auto; font-family: var(--font-sub); }
+  .dd-credits strong { font-family: var(--font-heading); font-weight: 400; font-size: clamp(2rem, 3.6vw, 3.4rem); }
+  .dd-progress { height: 10px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.28); overflow: hidden; }
+  .dd-progress span { display: block; height: 100%; background: var(--color-white); border-radius: var(--radius-pill); }
+  .dd-tier-note { font-family: var(--font-sub); font-size: 0.9rem; }
+  .dd-perks { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+  .dd-perks li {
+    background: rgba(255, 255, 255, 0.18); border-radius: var(--radius-pill);
+    padding: 4px 14px; font-family: var(--font-sub); font-size: 0.8rem;
+  }
+
+  /* "As of" button (text + calendar icon) */
+  .dd-asof-btn {
+    display: flex; align-items: center; gap: 8px; background: none; color: var(--color-text);
+    font: inherit; font-style: italic; font-size: 0.85rem;
+    transition: color var(--transition), transform var(--transition);
+  }
+  .dd-asof-btn:hover { color: var(--color-primary); transform: translateY(-2px); }
+
+  /* History groups and dividers */
+  .dd-group { display: flex; flex-direction: column; gap: var(--space-sm); }
+  .dd-divider {
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-sub); font-weight: 700; font-size: 0.95rem;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-navy);
+  }
+  .dd-divider::after { content: ''; flex: 1; height: 1px; background: var(--color-primary); opacity: 0.35; }
+
+  /* Nearby drives */
+  .dd-drive {
+    display: flex; align-items: center; gap: var(--space-md);
+    padding: 12px var(--space-sm); border: 1px solid rgba(6, 6, 92, 0.15); border-radius: 14px;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .dd-drive:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .dd-date {
+    flex-shrink: 0; width: 64px; padding: 6px 0; text-align: center;
+    background: var(--color-navy); color: var(--color-white); border-radius: 12px;
+    font-family: var(--font-sub); font-size: 0.75rem; text-transform: uppercase;
+  }
+  .dd-date strong { display: block; font-family: var(--font-heading); font-weight: 400; font-size: 1.6rem; line-height: 1.1; }
+  .dd-drive-info strong { display: block; color: var(--color-navy); font-size: clamp(1rem, 1.4vw, 1.2rem); }
+  .dd-drive-info span { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+  .dd-slots { margin-left: auto; flex-shrink: 0; font-family: var(--font-sub); font-weight: 700; font-size: 0.8rem; color: var(--color-primary); }
 
   /* ---------- Mobile ---------- */
   @media (max-width: 900px) {
@@ -109,24 +184,44 @@ const css = `
   @media (max-width: 480px) {
     .dd-tiles { gap: 8px; }
     .dd-tile { border-radius: 12px; }
+    .dd-drive { flex-wrap: wrap; }
   }
 `;
 
 // ----- Mock data (replace with API later) -----
 
-const donor = { name: 'Juan Dela Cruz', userId: 'AD0112233', bloodType: 'A+', credits: 120, active: true };
+// Mock donor account
+const donor = {
+  name: 'Diluc Ragvindr',
+  userId: 'D1L7R4X',
+  email: 'dilucragvindr31@gmail.com',
+  bloodType: 'A+',
+  credits: 220,
+  active: true,
+};
 
-// Tier names and credit thresholds are placeholders; confirm with the group
+// Mock tier system (names, thresholds, and perks are placeholders; confirm with the group)
 const tiers = [
-  { name: 'Bronze', min: 0 },
-  { name: 'Silver', min: 100 },
-  { name: 'Gold', min: 300 },
+  { name: 'Bronze', min: 0, perks: ['Donor badge', 'Donation reminders'] },
+  { name: 'Silver', min: 100, perks: ['Priority scheduling', 'Request discounts'] },
+  { name: 'Gold', min: 300, perks: ['Priority blood requests', 'Event invitations'] },
+  { name: 'Platinum', min: 600, perks: ['All Gold perks', 'Partner rewards'] },
 ];
 
+// Mock donation activity. status: 'completed' | 'scheduled'
 const history = [
-  { date: 'November 01, 2026', pints: 1, place: 'Sample Blood Bank', upcoming: false },
-  { date: 'August 01, 2026', pints: 1, place: 'Sample Blood Bank', upcoming: false },
-  { date: 'February 01, 2027', pints: 1, place: 'Sample Blood Bank', upcoming: true },
+  { id: 1, date: '2027-02-01', pints: 1, place: 'Quezon City Blood Bank', status: 'scheduled' },
+  { id: 2, date: '2026-11-01', pints: 1, place: 'Quezon City Blood Bank', status: 'completed' },
+  { id: 3, date: '2026-07-15', pints: 1, place: 'Metro Manila Blood Center', status: 'completed' },
+  { id: 4, date: '2026-03-20', pints: 1, place: 'Quezon City Blood Bank', status: 'completed' },
+  { id: 5, date: '2025-11-10', pints: 1, place: 'Makati Community Blood Center', status: 'completed' },
+];
+
+// Mock nearby blood drives
+const drives = [
+  { id: 1, title: 'Barangay Blood Drive', place: 'Community Center, Quezon City', date: '2026-12-20', time: '8:00 AM - 3:00 PM', slots: 24 },
+  { id: 2, title: 'New Year Donation Day', place: 'City Hall Grounds, Quezon City', date: '2027-01-08', time: '9:00 AM - 4:00 PM', slots: 40 },
+  { id: 3, title: 'Campus Blood Drive', place: 'University Gymnasium, Diliman', date: '2027-01-22', time: '8:00 AM - 12:00 PM', slots: 15 },
 ];
 
 // Blood types this donor's type can RECEIVE.
@@ -142,11 +237,48 @@ const canReceiveFrom = {
   'O-': ['O-'],
 };
 
-// Highest tier whose minimum credits the donor has reached
-const currentTier = [...tiers].reverse().find((t) => donor.credits >= t.min);
+// ----- Helpers -----
+
+const RECENT_DAYS = 90; // completed donations within this many days count as "Recent"
+const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const daysBetween = (a, b) => (new Date(a) - new Date(b)) / 86400000;
+
+// "2026-11-01" -> "November 01, 2026"
+const formatDate = (iso) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
+
+// "2026-12-20" -> { month: 'Dec', day: 20 }
+const dateParts = (iso) => {
+  const d = new Date(`${iso}T00:00:00`);
+  return { month: d.toLocaleDateString('en-US', { month: 'short' }), day: d.getDate() };
+};
 
 function DonorDashboard() {
   const compatible = canReceiveFrom[donor.bloodType] ?? [];
+  const [asOf, setAsOf] = useState(''); // '' = as of today
+  const dateRef = useRef(null);
+
+  // Tier and progress toward the next one
+  const currentTier = [...tiers].reverse().find((t) => donor.credits >= t.min);
+  const nextTier = tiers.find((t) => t.min > donor.credits);
+  const progress = nextTier
+    ? ((donor.credits - currentTier.min) / (nextTier.min - currentTier.min)) * 100
+    : 100;
+
+  // History groups, measured from the chosen date (or today)
+ const reference = asOf || today;
+  const happened = (h) => h.status === 'completed' || (asOf && h.date <= asOf);
+  const completed = history
+    .filter((h) => happened(h) && (!asOf || h.date <= asOf))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const groups = [
+    { label: 'Recent', items: completed.filter((h) => daysBetween(reference, h.date) <= RECENT_DAYS) },
+    { label: 'Past', items: completed.filter((h) => daysBetween(reference, h.date) > RECENT_DAYS) },
+    {
+      label: 'Upcoming',
+      items: history.filter((h) => !happened(h)).sort((a, b) => a.date.localeCompare(b.date)),
+    },
+  ].filter((g) => g.items.length > 0); // hide empty groups
 
   return (
     <div className="dd">
@@ -185,23 +317,67 @@ function DonorDashboard() {
         {/* RIGHT: tier, history, nearby activities */}
         <div className="dd-col">
           <Reveal delay={100}>
-            <div className="dd-tier"><span className="dd-dot" />{currentTier.name} level Donor</div>
+            <div className="dd-tier">
+              <div className="dd-tier-top">
+                <span className="dd-dot" />{currentTier.name} level Donor
+              </div>
+              <div className="dd-credits"><strong>{donor.credits}</strong> credits</div>
+              <div className="dd-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+                aria-valuenow={Math.round(progress)}>
+                <span style={{ width: `${progress}%` }} />
+              </div>
+              <p className="dd-tier-note">
+                {nextTier
+                  ? `${nextTier.min - donor.credits} more credits to reach ${nextTier.name}`
+                  : 'You have reached the highest tier'}
+              </p>
+              <ul className="dd-perks">
+                {currentTier.perks.map((p) => <li key={p}>{p}</li>)}
+              </ul>
+            </div>
           </Reveal>
 
           <Reveal delay={150}>
             <div className="dd-col">
               <div className="dd-box dd-hhead">
                 <h3>Donor’s History</h3>
-                <span className="dd-asof">As of recently <CalendarDays size={26} /></span>
+                <span className="dd-asof">
+                  {/* Text and icon are one button; the hidden date input anchors the picker */}
+                  <span className="dd-datewrap">
+                    <button className="dd-asof-btn" onClick={() => dateRef.current?.showPicker?.()}
+                      aria-label="Pick a date">
+                      As of {asOf ? formatDate(asOf) : 'recently'} <CalendarDays size={26} />
+                    </button>
+                    <input ref={dateRef} className="dd-date-input" type="date" value={asOf}
+                      onChange={(e) => setAsOf(e.target.value)} tabIndex={-1} aria-hidden="true" />
+                  </span>
+                  {asOf && (
+                    <button className="dd-icon-btn" onClick={() => setAsOf('')} aria-label="Clear date">
+                      <X size={18} />
+                    </button>
+                  )}
+                </span>
               </div>
+
               <div className="dd-list">
-                {history.map((h) => (
-                  <div className="dd-box dd-item" key={h.date}>
-                    <Droplet className="dd-drop" size={40} fill="currentColor" />
-                    <div>
-                      <strong>{h.date}</strong>
-                      <span>{h.upcoming ? 'Scheduled to donate' : 'Donated'} {h.pints} Blood Pint at {h.place}</span>
-                    </div>
+                {groups.length === 0 && (
+                  <div className="dd-box dd-empty">No donations on or before this date.</div>
+                )}
+                {groups.map((g) => (
+                  <div className="dd-group" key={g.label}>
+                    <div className="dd-divider">{g.label}</div>
+                    {g.items.map((h) => (
+                      <div className="dd-box dd-item" key={h.id}>
+                        <Droplet className="dd-drop" size={40} fill="currentColor" />
+                        <div>
+                          <strong>{formatDate(h.date)}</strong>
+                          <span>
+                            {happened(h) ? 'Donated' : 'Scheduled to donate'} {h.pints} Blood Pint
+                            {h.pints > 1 ? 's' : ''} at {h.place}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
@@ -211,7 +387,23 @@ function DonorDashboard() {
           <Reveal delay={200}>
             <div className="dd-col">
               <h2 className="dd-near-title"><em>Blood</em> donation activities near you</h2>
-              <div className="dd-near" />
+              <div className="dd-near">
+                {drives.length === 0 && <p className="dd-empty">No donation activities near you yet.</p>}
+                {drives.map((d) => {
+                  const { month, day } = dateParts(d.date);
+                  return (
+                    <div className="dd-drive" key={d.id}>
+                      <div className="dd-date">{month}<strong>{day}</strong></div>
+                      <div className="dd-drive-info">
+                        <strong>{d.title}</strong>
+                        <span><MapPin size={14} /> {d.place}</span>
+                        <span>{d.time}</span>
+                      </div>
+                      <div className="dd-slots">{d.slots} slots left</div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </Reveal>
         </div>
