@@ -92,7 +92,7 @@ const teamRows = [
     { name: 'Sarah Michelle Mirasol', role: 'Frontend Developer and Designer', photo: photo('team-sarah.jpg') },
   ],
   [
-    { name: 'Craig Silverio', role: 'Backend Developer', photo: photo('team-craig.jpg') },
+    { name: 'Craig Silverio', role: 'Backend Developer', photo: photo('team-craig.png') },
     { name: 'Sean Carlo Democer', role: 'Backend Developer', photo: photo('team-sean.jpg') },
     { name: 'Justine Kyle Go', role: 'Project Manager & TechDoc', photo: photo('team-justine.jpg') },
   ],
