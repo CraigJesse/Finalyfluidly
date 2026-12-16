@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-/* ------------------------------------------------------------------
-   REVEAL COMPONENT (JSX + CSS in one file)
-
-   Wrap any content in <Reveal> and it pans into place when it
-   scrolls into view. Plays once.
-   - direction: 'up' (slides up, default) or 'down' (slides down)
-   - delay: milliseconds to wait, for staggering several items
-------------------------------------------------------------------- */
+/* REVEAL COMPONENT (JSX + CSS in one file) */
 
 const css = `
   .reveal {
@@ -42,7 +35,7 @@ function Reveal({ children, direction = 'up', delay = 0, className = '' }) {
           observer.disconnect(); // animate only once
         }
       },
-      { threshold: 0.15 }
+      { threshold: 0.05 }
     );
 
     observer.observe(el);
