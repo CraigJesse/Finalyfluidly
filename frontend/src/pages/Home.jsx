@@ -7,6 +7,7 @@ import Button from '../components/Button';
 import Reveal from '../components/Reveal';
 import heroImg from '../assets/image/hero-img.png';
 import AutoScroll from 'embla-carousel-auto-scroll';
+import api from '../lib/api';
 
 /* ==== HOMEPAGE ==== */
 
@@ -195,9 +196,15 @@ const css = `
 
 // ----- Content -----
 
-// Fill from the database/API later: { name: '...', lat: 14.6, lng: 121.0 }
-const bloodBanks = [];
 const dot = { radius: 9, color: '#cc0000', fillColor: '#cc0000', fillOpacity: 0.85 };
+
+const distanceKm = (a, b) => {
+  const rad = (x) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+};
 
 const donorSteps = [
   { title: 'Create Your Profile & Log In', text: 'Sign up with your basic details, blood type, and medical history, or log in with credentials provided by a partner blood bank and select Donor as your account type.' },
@@ -222,7 +229,8 @@ const reviews = [
 
 function Home() {
   const [query, setQuery] = useState('');
-  const [searched, setSearched] = useState(false);
+  const [bloodBanks, setBloodBanks] = useState([]);
+  const [nearest, setNearest] = useState(null);
 
   // Draggable carousel (Embla handles mouse and touch dragging)
   const [emblaRef] = useEmblaCarousel(
@@ -231,11 +239,22 @@ function Home() {
   ); 
   const loopedReviews = [...reviews, ...reviews, ...reviews];
 
-  // Shows the "Nearest bloodbank" bar after a search.
-  // Real results and map markers get connected later.
   const mapEl = useRef(null);
   const map = useRef(null);
   const pin = useRef(null);
+  const markersLayer = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/blood-banks')
+      .then(({ data }) => {
+        if (active && Array.isArray(data.bloodBanks)) setBloodBanks(data.bloodBanks);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (map.current) return;
@@ -244,33 +263,52 @@ function Home() {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map.current);
-    bloodBanks.forEach((b) => L.circleMarker([b.lat, b.lng], dot).bindPopup(b.name).addTo(map.current));
+    markersLayer.current = L.layerGroup().addTo(map.current);
     const t = setTimeout(() => map.current?.invalidateSize(), 900);
     return () => {
       clearTimeout(t);
       map.current?.remove();
       map.current = null;
+      markersLayer.current = null;
     };
   }, []);
 
-  // Looks the place up on OpenStreetMap (Nominatim) and flies the map there
+  useEffect(() => {
+    if (!markersLayer.current) return;
+    markersLayer.current.clearLayers();
+    bloodBanks.forEach((b) =>
+      L.circleMarker([b.lat, b.lng], dot).bindPopup(b.name).addTo(markersLayer.current)
+    );
+  }, [bloodBanks]);
+
+  // Looks the place up on OpenStreetMap (Nominatim) and flies the map to the nearest blood bank
   async function handleSearch(e) {
     e.preventDefault();
     const q = query.trim();
-    if (!q) return setSearched(false);
+    if (!q) return setNearest(null);
     try {
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&q=${encodeURIComponent(q)}`
       );
       const [hit] = await res.json();
-      setSearched(Boolean(hit));
-      if (!hit) return;
+      if (!hit) return setNearest(null);
       const pos = [parseFloat(hit.lat), parseFloat(hit.lon)];
       pin.current?.remove();
       pin.current = L.circleMarker(pos, { ...dot, color: '#0f0fd4', fillColor: '#0f0fd4' }).addTo(map.current);
-      map.current.flyTo(pos, 14);
+
+      if (bloodBanks.length > 0) {
+        const here = { lat: pos[0], lng: pos[1] };
+        const [closest] = bloodBanks
+          .map((b) => ({ ...b, km: distanceKm(here, b) }))
+          .sort((a, b) => a.km - b.km);
+        setNearest(closest);
+        map.current.flyToBounds([pos, [closest.lat, closest.lng]], { padding: [60, 60], maxZoom: 15 });
+      } else {
+        setNearest({ name: 'Nearest partner location found', km: null });
+        map.current.flyTo(pos, 14);
+      }
     } catch {
-      setSearched(false); // offline or blocked
+      setNearest(null); // offline or blocked
     }
   }
 
@@ -350,9 +388,12 @@ function Home() {
               </div>
             </form>
 
-            {searched && (
+            {nearest && (
               <div className="bb-nearest">
-                <div className="bb-bar"><MapPin className="bb-pin" size={22} /> Nearest bloodbank to you:</div>
+                <div className="bb-bar">
+                  <MapPin className="bb-pin" size={22} /> Nearest bloodbank: {nearest.name}
+                  {nearest.km != null ? ` (${nearest.km.toFixed(1)} km away)` : ''}
+                </div>
               </div>
             )}
 

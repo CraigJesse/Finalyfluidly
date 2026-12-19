@@ -8,10 +8,9 @@ import { LOW_STOCK_THRESHOLD } from '../data/mock.js';
 const STATUS_ORDER = ['Fulfilled', 'Pending', 'Processing', 'Approved', 'Cancelled'];
 
 function Overview() {
-  const { bloodTypes, requests, donations } = useData();
+  const { bloodTypes, requests, donationsThisMonth } = useData();
 
   const totalAvailable = bloodTypes.reduce((sum, b) => sum + b.available, 0);
-  const donationsThisMonth = donations.filter((d) => d.date.startsWith('Dec.')).length;
   const count = (status) => requests.filter((r) => r.status === status).length;
 
   const maxUnits = Math.max(...bloodTypes.map((b) => b.available), 1);

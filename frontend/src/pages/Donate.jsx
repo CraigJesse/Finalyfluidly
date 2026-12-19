@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { Building2, User, Droplet } from 'lucide-react';
 import Reveal from '../components/Reveal';
 import Button from '../components/Button';
+import api, { getApiError } from '../lib/api';
+import { digitsOnly, isValidEmail, isValidPhone, todayISO } from '../lib/validators';
+import { useAuth } from '../auth/AuthContext';
 
 /* ==== DONATE: list of needs -> donor form -> success ==== */
 
@@ -23,7 +25,7 @@ const css = `
   .dn-match { font-size: 0.85rem; font-weight: 600; color: var(--color-blue); }
   .dn-need .dn-action { margin-top: auto; }
   .dn-card { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-sm); padding: clamp(20px, 4vw, 48px); }
-  .dn-card h2, .dn-row, .dn-check { grid-column: 1 / -1; }
+  .dn-card h2, .dn-row, .dn-check, .dn-error { grid-column: 1 / -1; }
   .dn-card h2 { color: var(--color-primary); font-size: clamp(1.3rem, 2.2vw, 1.7rem); margin-top: var(--space-xs); }
   .dn-field { grid-column: span var(--span, 3); display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font-family: var(--font-sub); font-size: 0.9rem; }
   .dn-field input, .dn-field select { width: 100%; height: 46px; font: inherit; font-size: 1rem; background: var(--color-white); color: var(--color-text); border: 1px solid #d5d5de; border-radius: var(--radius-sm); padding: 8px 12px; }
@@ -31,6 +33,7 @@ const css = `
   .dn-row span:last-child { display: flex; gap: var(--space-sm); }
   .dn-check { display: flex; gap: 10px; align-items: flex-start; }
   .dn-check input { margin-top: 5px; accent-color: var(--color-primary); }
+  .dn-error { color: var(--color-primary); font-size: 0.92rem; font-weight: 600; }
   .dn-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
   .dn-overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: var(--space-md); background: rgba(1, 3, 18, 0.55); }
   .dn-modal { background: var(--color-white); border-radius: var(--radius-md); padding: var(--space-lg); max-width: 440px; text-align: center; }
@@ -40,18 +43,6 @@ const css = `
     .dn-field { grid-column: 1 / -1; }
   }
 `;
-
-// ----- Mock data (replace with API later) -----
-const isLoggedIn = true;
-const role = 'donor'; // 'donor' or 'requester'
-const myBloodType = 'A+';
-
-const needs = [
-  { id: 1, kind: 'Blood bank', name: 'Quezon City Blood Bank', type: 'A+', pints: 8, urgency: 'Urgent', area: 'Quezon City' },
-  { id: 2, kind: 'Individual', name: 'Patient M. R.', type: 'AB+', pints: 2, urgency: 'Emergency', area: 'Diliman' },
-  { id: 3, kind: 'Blood bank', name: 'Metro Manila Blood Center', type: 'O-', pints: 5, urgency: 'Routine', area: 'Manila' },
-  { id: 4, kind: 'Individual', name: 'Patient J. S.', type: 'B+', pints: 1, urgency: 'Urgent', area: 'Makati' },
-];
 
 // Blood types each donor type can GIVE to
 const canGiveTo = {
@@ -65,26 +56,24 @@ const canGiveTo = {
   'AB+': ['AB+'],
 };
 
-// [name, label, type or options, column span, optional?]
 const info = [
-  ['lastName', 'Last name', 'text', 2],
-  ['firstName', 'First name', 'text', 2],
-  ['middleName', 'Middle name', 'text', 2, true],
-  ['birthDate', 'Date of birth', 'date', 2],
-  ['sex', 'Sex', ['Female', 'Male'], 2],
-  ['civilStatus', 'Civil status', ['Single', 'Married', 'Widowed', 'Separated'], 2],
-  ['address', 'Address', 'text', 6],
-  ['contact', 'Contact number', 'tel', 3],
+  ['lastName', 'Last name *', 'text', 2],
+  ['firstName', 'First name *', 'text', 2],
+  ['middleName', 'Middle name (optional)', 'text', 2, true],
+  ['birthDate', 'Date of birth *', 'date', 2],
+  ['sex', 'Sex *', ['Female', 'Male', 'Other'], 2],
+  ['civilStatus', 'Civil status *', ['Single', 'Married', 'Widowed', 'Separated'], 2],
+  ['address', 'Address *', 'text', 6],
+  ['contact', 'Contact number *', 'tel', 3],
   ['email', 'Email (optional)', 'email', 3, true],
-  ['occupation', 'Occupation', 'text', 2],
-  ['idType', 'Valid ID type', 'text', 2],
-  ['idNumber', 'Valid ID number', 'text', 2],
+  ['occupation', 'Occupation *', 'text', 2],
+  ['idType', 'Valid ID type *', 'text', 2],
+  ['idNumber', 'Valid ID number *', 'text', 2],
   ['lastDonation', 'Last donation (blank if first time)', 'date', 3, true],
-  ['pastCount', 'Previous donations', 'number', 3],
-  ['preferredDate', 'Preferred donation date', 'date', 6],
+  ['pastCount', 'Previous donations *', 'number', 3],
+  ['preferredDate', 'Preferred donation date *', 'date', 6],
 ];
 
-// Extra screening, shown to requester accounts only
 const questions = [
   'Are you feeling well today?',
   'Fever, cough, or infection in the last 2 weeks?',
@@ -100,37 +89,140 @@ const questions = [
   'Previously deferred or refused as a donor?',
 ];
 
-const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const isMinor = (birth) => birth && birth > `${today.slice(0, 4) - 18}${today.slice(4)}`;
+const today = todayISO();
+const isMinor = (birth) => birth && birth > `${Number(today.slice(0, 4)) - 18}${today.slice(4)}`;
 
 function Donate() {
+  const { user } = useAuth();
+  const role = user?.role === 'donor' ? 'donor' : 'requester';
+  const myBloodType = user?.bloodType || 'O+';
+
+  const [needs, setNeeds] = useState([]);
   const [filter, setFilter] = useState('All');
-  const [need, setNeed] = useState(null); // the chosen request
-  const [data, setData] = useState({});
+  const [need, setNeed] = useState(null);
+  const [data, setData] = useState({ pastCount: '0' });
+  const [checks, setChecks] = useState({ guardian: false, cleared: false, truthful: false, collection: false });
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  if (!isLoggedIn) return <Navigate to="/signin" replace />;
+  useEffect(() => {
+    let active = true;
+    api.get('/blood-needs')
+      .then(({ data: res }) => {
+        if (active && Array.isArray(res.needs)) setNeeds(res.needs);
+      })
+      .catch(() => {});
 
-  const matches = (n) => canGiveTo[myBloodType].includes(n.type);
+    api.get('/profile')
+      .then(({ data: res }) => {
+        if (!active || !res.profile) return;
+        const p = res.profile;
+        const addr = [p.currentStreet, p.currentBarangay, p.currentCity, p.currentProvince]
+          .filter(Boolean)
+          .join(', ');
+        setData((prev) => ({
+          ...prev,
+          lastName: prev.lastName || p.lastName || '',
+          firstName: prev.firstName || p.firstName || '',
+          middleName: prev.middleName || p.middleName || '',
+          birthDate: prev.birthDate || p.birthday || '',
+          sex: prev.sex || p.gender || '',
+          civilStatus: prev.civilStatus || p.civilStatus || '',
+          address: prev.address || addr,
+          contact: prev.contact || p.phonePrimary || '',
+          email: prev.email || p.emailPrimary || '',
+        }));
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const matches = (n) => (canGiveTo[myBloodType] || []).includes(n.type);
   const list = needs
     .filter((n) => filter === 'All' || n.kind === filter)
-    .sort((a, b) => matches(b) - matches(a));
+    .sort((a, b) => Number(matches(b)) - Number(matches(a)));
 
   const choose = (n) => {
     setNeed(n);
+    setError('');
     window.scrollTo(0, 0);
   };
+
   const bind = (name) => ({
     name,
     value: data[name] ?? '',
-    onChange: (e) => setData({ ...data, [name]: e.target.value }),
+    onChange: (e) => {
+      const value = name === 'contact' ? digitsOnly(e.target.value, 13) : e.target.value;
+      setData((prev) => ({ ...prev, [name]: value }));
+    },
   });
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    // BACKEND: send { needId: need.id, ...data } securely (ID and health answers are sensitive).
-    // Staff review it; physical exam and final eligibility happen on site.
-    setDone(true);
+    setError('');
+
+    if (!isValidPhone(data.contact)) {
+      setError('Contact number must be digits only (e.g., 09171234567).');
+      return;
+    }
+    if (data.email && !isValidEmail(data.email)) {
+      setError('Please enter a valid email address or leave it blank.');
+      return;
+    }
+    if (isMinor(data.birthDate) && !checks.guardian) {
+      setError('Parent or guardian consent is required for donors under 18.');
+      return;
+    }
+    if (!checks.truthful || !checks.collection) {
+      setError('Please confirm both consent checkboxes.');
+      return;
+    }
+
+    const activeQuestions =
+      role === 'requester'
+        ? data.sex === 'Female'
+          ? [...questions, 'Pregnant, breastfeeding, or menstruating?']
+          : questions
+        : [];
+
+    const screenings = activeQuestions.map((q) => ({ question: q, answer: data[q] }));
+
+    setSubmitting(true);
+    try {
+      await api.post('/donation-offers', {
+        needId: need.id,
+        lastName: data.lastName,
+        firstName: data.firstName,
+        middleName: data.middleName,
+        birthDate: data.birthDate,
+        sex: data.sex,
+        civilStatus: data.civilStatus,
+        address: data.address,
+        contact: data.contact,
+        email: data.email,
+        occupation: data.occupation,
+        idType: data.idType,
+        idNumber: data.idNumber,
+        lastDonation: data.lastDonation,
+        pastCount: Number(data.pastCount || 0),
+        preferredDate: data.preferredDate,
+        guardianConsent: checks.guardian,
+        sleepHours: data.sleepHours,
+        medicalClearedDeclared: checks.cleared,
+        truthfulConsent: checks.truthful,
+        collectionConsent: checks.collection,
+        screenings,
+      });
+      setDone(true);
+    } catch (err) {
+      setError(getApiError(err, 'Could not submit your donor form. Please review all fields.'));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const field = ([name, label, type, span, optional]) => (
@@ -142,15 +234,29 @@ function Donate() {
           {type.map((o) => <option key={o}>{o}</option>)}
         </select>
       ) : (
-        <input {...bind(name)} type={type} required={!optional}
+        <input
+          {...bind(name)}
+          type={type}
+          required={!optional}
+          inputMode={name === 'contact' || type === 'number' ? 'numeric' : undefined}
+          placeholder={name === 'contact' ? '09171234567' : undefined}
           min={type === 'number' ? 0 : name === 'preferredDate' ? today : undefined}
-          max={name === 'birthDate' || name === 'lastDonation' ? today : undefined} />
+          max={name === 'birthDate' || name === 'lastDonation' ? today : name === 'sleepHours' ? 24 : undefined}
+        />
       )}
     </label>
   );
 
-  const check = (text) => (
-    <label className="dn-check"><input type="checkbox" required />{text}</label>
+  const check = (key, text) => (
+    <label className="dn-check" key={key}>
+      <input
+        type="checkbox"
+        required
+        checked={checks[key]}
+        onChange={(e) => setChecks((prev) => ({ ...prev, [key]: e.target.checked }))}
+      />
+      {text}
+    </label>
   );
 
   const yesNo = (q) => (
@@ -159,8 +265,13 @@ function Donate() {
       <span>
         {['Yes', 'No'].map((a) => (
           <label key={a}>
-            <input type="radio" name={q} required checked={data[q] === a}
-              onChange={() => setData({ ...data, [q]: a })} /> {a}
+            <input
+              type="radio"
+              name={q}
+              required
+              checked={data[q] === a}
+              onChange={() => setData((prev) => ({ ...prev, [q]: a }))}
+            /> {a}
           </label>
         ))}
       </span>
@@ -188,6 +299,11 @@ function Donate() {
             </div>
             <Reveal>
               <div className="dn-list">
+                {list.length === 0 && (
+                  <p style={{ gridColumn: '1 / -1', textAlign: 'center', fontStyle: 'italic' }}>
+                    No open blood needs right now.
+                  </p>
+                )}
                 {list.map((n) => (
                   <article className="dn-need" key={n.id}>
                     <h3>{n.kind === 'Blood bank' ? <Building2 size={20} /> : <User size={20} />}{n.name}</h3>
@@ -205,25 +321,26 @@ function Donate() {
             <div className="dn-card">
               <h2>Donor information</h2>
               {info.map(field)}
-              {isMinor(data.birthDate) && check('I have written consent from my parent or guardian.')}
+              {isMinor(data.birthDate) && check('guardian', 'I have written consent from my parent or guardian.')}
 
               {role === 'requester' && (
                 <>
                   <h2>Medical clearance</h2>
                   {questions.map(yesNo)}
                   {data.sex === 'Female' && yesNo('Pregnant, breastfeeding, or menstruating?')}
-                  {field(['sleepHours', 'Hours of sleep last night', 'number', 6])}
-                  {check('I declare that I am medically clear to donate blood.')}
+                  {field(['sleepHours', 'Hours of sleep last night *', 'number', 6])}
+                  {check('cleared', 'I declare that I am medically clear to donate blood.')}
                 </>
               )}
 
               <h2>Consent</h2>
-              {check('My answers are truthful.')}
-              {check('I consent to blood collection, testing, and use.')}
+              {check('truthful', 'My answers are truthful.')}
+              {check('collection', 'I consent to blood collection, testing, and use.')}
+              {error && <p className="dn-error" role="alert">{error}</p>}
             </div>
             <div className="dn-actions">
               <Button variant="secondary" onClick={() => setNeed(null)}>Back</Button>
-              <Button type="submit">Submit donor form</Button>
+              <Button type="submit">{submitting ? 'Submitting...' : 'Submit donor form'}</Button>
             </div>
           </form>
         )}

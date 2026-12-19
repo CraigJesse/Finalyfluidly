@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import Button from './Button';
+import { useAuth } from '../auth/AuthContext';
 import logo from '../assets/logo/logo-red.svg';
 
 /* NAVBAR COMPONENT (JSX + CSS in one file) */
@@ -22,7 +23,7 @@ const css = `
     padding-block: 0 var(--space-sm);
   }
 
-  .navbar-logo img { height: clamp(52px, 4.8vw, 72px); }  
+  .navbar-logo img { height: clamp(52px, 4.8vw, 72px); }
   .nav-link { font-size: clamp(1rem, 1.5vw, 1.35rem); }
 
   .navbar-links {
@@ -32,7 +33,6 @@ const css = `
     list-style: none;
   }
 
-  /* Default link look */
   .nav-link {
     display: inline-flex;
     flex-direction: column;
@@ -44,8 +44,6 @@ const css = `
     transition: color var(--transition);
   }
 
-  /* Invisible bold copy of the text reserves its width,
-     so neighbors don't shift when a link turns bold */
   .nav-link::after {
     content: attr(data-text);
     height: 0;
@@ -54,14 +52,11 @@ const css = `
     font-weight: 700;
   }
 
-  /* Hover: bold and blue */
   .nav-link:hover {
     color: var(--color-blue);
     font-weight: 700;
   }
 
-  /* Clicked (pressed) or current page: bold and red.
-     Placed after :hover so red wins on the active page. */
   .nav-link:active,
   .nav-link.active {
     color: var(--color-primary);
@@ -74,7 +69,25 @@ const css = `
     gap: var(--space-sm);
   }
 
-  /* Hamburger is hidden on desktop */
+  .navbar-user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--color-gray);
+    color: var(--color-navy);
+    font-family: var(--font-sub);
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background var(--transition), color var(--transition);
+  }
+
+  .navbar-user-chip:hover {
+    background: var(--color-navy);
+    color: var(--color-white);
+  }
+
   .navbar-toggle {
     display: none;
     background: none;
@@ -86,8 +99,10 @@ const css = `
       display: block;
     }
 
-    /* Links become a dropdown under the navbar,
-       hidden by default and slid in when ".open" is added */
+    .navbar-user-chip {
+      display: none;
+    }
+
     .navbar-links {
       position: absolute;
       top: 100%;
@@ -113,19 +128,27 @@ const css = `
   }
 `;
 
-// Nav items in one list, so adding or renaming a link is a one-line change
-const links = [
-  { label: 'Home', to: '/' },
-  { label: 'Account', to: '/account' },
-  { label: 'Donate', to: '/donate' },
-  { label: 'Request', to: '/request' },
-  { label: 'About Us', to: '/about' },
-  { label: 'Contact us', to: '/contact' },
-];
-
 function Navbar() {
-  // Tracks whether the mobile menu is open
   const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const links = [
+    { label: 'Home', to: '/' },
+    { label: 'Account', to: user ? (user.role === 'admin' ? '/admin' : '/account') : '/login' },
+    { label: 'Donate', to: '/donate' },
+    { label: 'Request', to: '/request' },
+    { label: 'About Us', to: '/about' },
+    { label: 'Contact us', to: '/contact' },
+  ];
+
+  function handleLogout() {
+    setOpen(false);
+    logout();
+    navigate('/login');
+  }
+
+  const firstName = user?.fullName?.split(' ')[0] || user?.userId || '';
 
   return (
     <header className="navbar">
@@ -140,10 +163,10 @@ function Navbar() {
 
         <ul className={`navbar-links ${open ? 'open' : ''}`}>
           {links.map((link) => (
-            <li key={link.to}>
+            <li key={link.label}>
               <NavLink
                 to={link.to}
-                data-text={link.label} /* feeds the hidden bold copy in the CSS */
+                data-text={link.label}
                 end={link.to === '/'}
                 className="nav-link"
                 onClick={() => setOpen(false)}
@@ -155,7 +178,20 @@ function Navbar() {
         </ul>
 
         <div className="navbar-actions">
-          <Button to="/signin">Sign in</Button>
+          {user ? (
+            <>
+              <Link
+                to={user.role === 'admin' ? '/admin' : '/profile'}
+                className="navbar-user-chip"
+                title={`Signed in as ${user.role}`}
+              >
+                {firstName}
+              </Link>
+              <Button onClick={handleLogout}>Log out</Button>
+            </>
+          ) : (
+            <Button to="/signin">Sign in</Button>
+          )}
 
           <button
             className="navbar-toggle"

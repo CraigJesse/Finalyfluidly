@@ -1,55 +1,163 @@
-import { createContext, useContext, useState } from 'react';
-import { ADMIN_ACCOUNT } from './credentials.js';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import api, { TOKEN_KEY } from '../lib/api.js';
 
-/* ------------------------------------------------------------------
-   AUTH (demo)
-
-   Keeps the signed-in admin in React state and in sessionStorage, so a
-   page refresh keeps you logged in but closing the tab logs you out.
-------------------------------------------------------------------- */
-
-const STORAGE_KEY = 'fluidly-admin-user';
+const USER_KEY = 'fluidly_auth_user';
 const AuthContext = createContext(null);
 
 function readStoredUser() {
   try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY));
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return null;
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
+function persistSession(token, user) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function clearSession() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem('fluidly-admin-user');
+    localStorage.removeItem('fluidly_user');
+    localStorage.removeItem('fluidly_profile');
+    localStorage.removeItem('fluidly-request');
+  } catch {
+    /* ignore */
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(readStoredUser);
-
-  // Returns true when the User ID and password are the admin's
-  const login = (userId, password) => {
-    const ok =
-      userId.trim().toUpperCase() === ADMIN_ACCOUNT.userId && password === ADMIN_ACCOUNT.password;
-    if (!ok) return false;
-
-    const signedIn = { userId: ADMIN_ACCOUNT.userId, name: ADMIN_ACCOUNT.name, role: ADMIN_ACCOUNT.role };
-    setUser(signedIn);
+  const [user, setUserState] = useState(readStoredUser);
+  const [loading, setLoading] = useState(() => {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(signedIn));
+      return Boolean(localStorage.getItem(TOKEN_KEY));
     } catch {
-      /* storage unavailable: stay logged in for this page load only */
+      return false;
     }
-    return true;
-  };
+  });
 
-  const logout = () => {
-    setUser(null);
+  const setUser = useCallback((nextUser) => {
+    setUserState(nextUser);
     try {
-      sessionStorage.removeItem(STORAGE_KEY);
+      if (nextUser) localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+      else localStorage.removeItem(USER_KEY);
     } catch {
       /* ignore */
     }
-  };
+  }, []);
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+  const logout = useCallback(() => {
+    clearSession();
+    setUserState(null);
+    setLoading(false);
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const token = (() => {
+      try {
+        return localStorage.getItem(TOKEN_KEY);
+      } catch {
+        return null;
+      }
+    })();
+    if (!token) {
+      setUserState(null);
+      setLoading(false);
+      return null;
+    }
+    try {
+      const { data } = await api.get('/auth/me');
+      persistSession(token, data.user);
+      setUserState(data.user);
+      return data.user;
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        clearSession();
+        setUserState(null);
+      }
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const token = (() => {
+      try {
+        return localStorage.getItem(TOKEN_KEY);
+      } catch {
+        return null;
+      }
+    })();
+    if (!token) return undefined;
+
+    api.get('/auth/me')
+      .then(({ data }) => {
+        if (!active) return;
+        persistSession(token, data.user);
+        setUserState(data.user);
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err?.response?.status === 401) {
+          clearSession();
+          setUserState(null);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const login = useCallback(async (userId, password) => {
+    const { data } = await api.post('/auth/login', { userId, password });
+    persistSession(data.token, data.user);
+    setUserState(data.user);
+    return data.user;
+  }, []);
+
+  const register = useCallback(async (payload) => {
+    const { data } = await api.post('/auth/register', payload);
+    persistSession(data.token, data.user);
+    setUserState(data.user);
+    return data.user;
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        isAuthenticated: Boolean(user),
+        login,
+        register,
+        refreshUser,
+        setUser,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');

@@ -16,6 +16,7 @@ function PatientDatabase() {
   const [sex, setSex] = useState('All');
   const [openId, setOpenId] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [reqError, setReqError] = useState('');
 
   const rows = patients
     .map((p) => ({ ...p, totalRequest: p.history.length }))
@@ -113,10 +114,21 @@ function PatientDatabase() {
           <hr />
           <div className="modal-section-row">
             <h3 className="modal-section" style={{ margin: 0 }}>Blood Request History</h3>
-            <button className="btn btn-primary btn-sm" onClick={() => addPatientRequest(open.id)}>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={async () => {
+                setReqError('');
+                try {
+                  await addPatientRequest(open.id, 1);
+                } catch (err) {
+                  setReqError(err?.response?.data?.error || 'Could not create blood request.');
+                }
+              }}
+            >
               <IoAdd /> New Request
             </button>
           </div>
+          {reqError && <p className="form-error" role="alert">{reqError}</p>}
           <table className="table">
             <thead>
               <tr>

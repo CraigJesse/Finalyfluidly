@@ -1,43 +1,79 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
 import PersonalDetails from "../components/PersonalDetails.jsx";
 import HealthDetails from "../components/HealthDetails.jsx";
 import ContactDetails from "../components/ContactDetails.jsx";
 import ImageIcon from "../components/icons/ImageIcon.jsx";
-import { STORAGE_KEYS, loadJSON } from "../lib/storage.js";
 import usePageTitle from "../lib/usePageTitle.js";
-import { useData } from "../data/DataContext.jsx";
+import api, { getApiError } from "../lib/api.js";
+import { useAuth } from "../auth/AuthContext.jsx";
 
 export default function ProfilePage() {
   usePageTitle("My Profile | Fluidly");
   const navigate = useNavigate();
+  const { user, logout, setUser } = useAuth();
 
-  const { donors } = useData();
-  const user = loadJSON(STORAGE_KEYS.user) || {};
-  // The donor record an admin created for this email (if any)
-  const donor = donors.find((d) => d.id === user.donorId);
-  const profile = loadJSON(STORAGE_KEYS.profile);
+  const [profile, setProfile] = useState({});
+  const [donor, setDonor] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data } = await api.get("/profile");
+        if (!active) return;
+        setProfile(data.profile || {});
+        setDonor(data.donor || null);
+        if (data.user) setUser(data.user);
+      } catch (err) {
+        if (active) setError(getApiError(err, "Failed to load profile."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [setUser]);
+
   const fieldProps = { values: profile, readOnly: true };
+  const roleLabel =
+    user?.role === "admin"
+      ? "Administrator"
+      : user?.role === "donor"
+        ? "Active Donor"
+        : "Patient / Requester";
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
-    <Layout signedIn activeNav="account">
-      {/* Profile summary card */}
+    <Layout>
       <section className="profile-card">
         <div className="profile-photo">
           <ImageIcon />
         </div>
-        <h1 className="profile-name">{user.fullName || "Juan Dela Cruz"}</h1>
-        <p className="profile-status">Active Donor</p>
-        <p className="profile-id">User ID: {user.userId || "AD0012233"}</p>
+        <h1 className="profile-name">{user?.fullName || "Fluidly Member"}</h1>
+        <p className="profile-status">{roleLabel}</p>
+        <p className="profile-id">User ID: {user?.userId || "—"}</p>
         <Link className="profile-edit" to="/profile-setup">Edit Profile</Link>
       </section>
 
-      {/* Read-only details from saved data */}
-      <div className="form-section">
-        <PersonalDetails {...fieldProps} />
-        <HealthDetails {...fieldProps} />
-        <ContactDetails {...fieldProps} />
-      </div>
+      {error && <p className="form-message" role="alert">{error}</p>}
+      {loading && <p className="page-subtitle">Loading your profile details...</p>}
+
+      {!loading && (
+        <div className="form-section">
+          <PersonalDetails {...fieldProps} />
+          <HealthDetails {...fieldProps} />
+          <ContactDetails {...fieldProps} />
+        </div>
+      )}
 
       {donor && (
         <section className="donation-history">
@@ -75,10 +111,13 @@ export default function ProfilePage() {
       )}
 
       <div className="step-actions">
-        <button className="btn btn-grey" type="button" onClick={() => navigate("/login")}>
+        <button className="btn btn-grey" type="button" onClick={handleLogout}>
           Log Out
         </button>
-        <button className="btn btn-primary" type="button" onClick={() => navigate("/profile-setup")}>
+        <button className="btn btn-primary" type="button" onClick={() => navigate("/")}>
+          Go to Dashboard
+        </button>
+        <button className="btn btn-outline" type="button" onClick={() => navigate("/profile-setup")}>
           Switch Account
         </button>
       </div>

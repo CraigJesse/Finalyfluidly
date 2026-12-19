@@ -12,7 +12,7 @@ function BloodInventory() {
   const sum = (key) => bloodTypes.reduce((s, b) => s + b[key], 0);
   const withTotal = bloodTypes.map((b) => ({
     ...b,
-    total: b.available + b.reserved + b.expiringSoon,
+    total: b.available + b.reserved,
   }));
 
   const columns = [

@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Droplet, CalendarDays, X, MapPin } from 'lucide-react';
 import Reveal from '../components/Reveal';
+import api, { getApiError } from '../lib/api';
+import { useAuth } from '../auth/AuthContext';
 
 /* ==== DONOR DASHBOARD ==== */
 
@@ -188,19 +190,6 @@ const css = `
   }
 `;
 
-// ----- Mock data (replace with API later) -----
-
-// Mock donor account
-const donor = {
-  name: 'Diluc Ragvindr',
-  userId: 'D1L7R4X',
-  email: 'dilucragvindr31@gmail.com',
-  bloodType: 'A+',
-  credits: 220,
-  active: true,
-};
-
-// Mock tier system (names, thresholds, and perks are placeholders; confirm with the group)
 const tiers = [
   { name: 'Bronze', min: 0, perks: ['Donor badge', 'Donation reminders'] },
   { name: 'Silver', min: 100, perks: ['Priority scheduling', 'Request discounts'] },
@@ -208,24 +197,6 @@ const tiers = [
   { name: 'Platinum', min: 600, perks: ['All Gold perks', 'Partner rewards'] },
 ];
 
-// Mock donation activity. status: 'completed' | 'scheduled'
-const history = [
-  { id: 1, date: '2027-02-01', pints: 1, place: 'Quezon City Blood Bank', status: 'scheduled' },
-  { id: 2, date: '2026-11-01', pints: 1, place: 'Quezon City Blood Bank', status: 'completed' },
-  { id: 3, date: '2026-07-15', pints: 1, place: 'Metro Manila Blood Center', status: 'completed' },
-  { id: 4, date: '2026-03-20', pints: 1, place: 'Quezon City Blood Bank', status: 'completed' },
-  { id: 5, date: '2025-11-10', pints: 1, place: 'Makati Community Blood Center', status: 'completed' },
-];
-
-// Mock nearby blood drives
-const drives = [
-  { id: 1, title: 'Barangay Blood Drive', place: 'Community Center, Quezon City', date: '2026-12-20', time: '8:00 AM - 3:00 PM', slots: 24 },
-  { id: 2, title: 'New Year Donation Day', place: 'City Hall Grounds, Quezon City', date: '2027-01-08', time: '9:00 AM - 4:00 PM', slots: 40 },
-  { id: 3, title: 'Campus Blood Drive', place: 'University Gymnasium, Diliman', date: '2027-01-22', time: '8:00 AM - 12:00 PM', slots: 15 },
-];
-
-// Blood types this donor's type can RECEIVE.
-// To show what they can GIVE instead, swap this map's values.
 const canReceiveFrom = {
   'A+': ['A+', 'A-', 'O+', 'O-'],
   'A-': ['A-', 'O-'],
@@ -254,9 +225,38 @@ const dateParts = (iso) => {
 };
 
 function DonorDashboard() {
-  const compatible = canReceiveFrom[donor.bloodType] ?? [];
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [dashboard, setDashboard] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [asOf, setAsOf] = useState(''); // '' = as of today
   const dateRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/donor/dashboard')
+      .then(({ data }) => {
+        if (active) setDashboard(data);
+      })
+      .catch((err) => {
+        if (active) setLoadError(getApiError(err, 'Could not load your donor dashboard.'));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const donor = dashboard?.donor || {
+    name: user?.fullName || 'Donor',
+    userId: user?.donorId || user?.userId || '—',
+    email: user?.email || '',
+    bloodType: user?.bloodType || 'O+',
+    credits: user?.credits || 0,
+    active: true,
+  };
+  const history = dashboard?.history || [];
+  const drives = dashboard?.drives || [];
+  const compatible = dashboard?.compatible || canReceiveFrom[donor.bloodType] || [];
 
   // Tier and progress toward the next one
   const currentTier = [...tiers].reverse().find((t) => donor.credits >= t.min);
@@ -285,6 +285,11 @@ function DonorDashboard() {
       <style href="fluidly-donor-dashboard" precedence="default">{css}</style>
 
       <div className="container dd-grid">
+        {loadError && (
+          <div className="dd-box dd-empty" style={{ gridColumn: '1 / -1', color: 'var(--color-primary)' }}>
+            {loadError}
+          </div>
+        )}
         {/* LEFT: profile + compatibility */}
         <div className="dd-col">
           <Reveal>
@@ -307,7 +312,17 @@ function DonorDashboard() {
               <div className="dd-bar">Blood Compatibility</div>
               <p className="dd-note">Here are the blood types that are compatible with yours:</p>
               <div className="dd-tiles">
-                {compatible.map((t) => <div className="dd-tile" key={t}>{t}</div>)}
+                {compatible.map((t) => (
+                  <button
+                    type="button"
+                    className="dd-tile"
+                    key={t}
+                    onClick={() => navigate(`/request?bloodType=${encodeURIComponent(t)}`)}
+                    title={`Request compatible blood type ${t}`}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
               <Link to="/request" className="dd-bar dd-request">Request/Find Blood</Link>
             </div>

@@ -1,5 +1,8 @@
+import { useAuth } from '../auth/AuthContext.jsx';
+
 /* White top bar: page title + subtitle on the left, admin user on the right */
 function PageHeader({ title, subtitle = 'Blood Donation and Matching System' }) {
+  const { user } = useAuth();
   return (
     <header className="page-header">
       <div>
@@ -9,8 +12,8 @@ function PageHeader({ title, subtitle = 'Blood Donation and Matching System' }) 
       <div className="user-chip">
         <div className="user-avatar" aria-hidden="true" />
         <div>
-          <p className="user-name">Juan Dela Cruz</p>
-          <p className="user-role">Administrator</p>
+          <p className="user-name">{user?.fullName || 'Administrator'}</p>
+          <p className="user-role">{user?.role === 'admin' ? 'Administrator' : user?.role || 'Staff'}</p>
         </div>
       </div>
     </header>

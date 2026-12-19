@@ -6,10 +6,9 @@ import Modal from '../components/Modal.jsx';
 import Field from '../components/Field.jsx';
 import { useData } from '../data/DataContext.jsx';
 
-const BRANCH_FILTERS = ['All', 'Sta. Mesa Branch', 'Navotas Branch', 'Quezon City Branch', 'Makati Branch'];
-
 function DonationRecord() {
-  const { donations, donors } = useData();
+  const { donations, donors, bloodBanks } = useData();
+  const branchFilters = ['All', ...bloodBanks.map((b) => b.name)];
   const [query, setQuery] = useState('');
   const [branch, setBranch] = useState('All');
   const [openId, setOpenId] = useState(null);
@@ -53,7 +52,7 @@ function DonationRecord() {
             onQuery={setQuery}
             filterValue={branch}
             onFilter={setBranch}
-            filterOptions={BRANCH_FILTERS}
+            filterOptions={branchFilters}
           />
           <DataTable columns={columns} rows={rows} />
         </section>

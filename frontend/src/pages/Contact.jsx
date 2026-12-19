@@ -3,6 +3,8 @@ import { SiGmail } from 'react-icons/si';
 import { FaFacebook, FaInstagram } from 'react-icons/fa';
 import Reveal from '../components/Reveal';
 import Button from '../components/Button';
+import api, { getApiError } from '../lib/api';
+import { isValidEmail } from '../lib/validators';
 
 /* ==== CONTACT US ==== */
 
@@ -65,18 +67,37 @@ const emptyForm = { name: '', email: '', subject: '', message: '' };
 function Contact() {
   const [form, setForm] = useState(emptyForm);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
     setSent(false);
+    setError('');
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    // BACKEND: send "form" ({ name, email, subject, message }) to the API here,
-    // and only show the success message if the request succeeds.
-    setForm(emptyForm);
-    setSent(true);
+    setError('');
+    setSent(false);
+    if (!isValidEmail(form.email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (form.message.trim().length < 10) {
+      setError('Message must be at least 10 characters long.');
+      return;
+    }
+    setSending(true);
+    try {
+      await api.post('/contact', form);
+      setForm(emptyForm);
+      setSent(true);
+    } catch (err) {
+      setError(getApiError(err, 'Could not send your message. Please try again.'));
+    } finally {
+      setSending(false);
+    }
   }
 
   const field = (name, label, type = 'text') => (
@@ -122,8 +143,9 @@ function Contact() {
                 <textarea name="message" value={form.message} onChange={handleChange} required />
               </label>
               <div className="ct-send">
-                <Button type="submit">Send Message</Button>
+                <Button type="submit">{sending ? 'Sending...' : 'Send Message'}</Button>
               </div>
+              {error && <p style={{ textAlign: 'center', color: 'var(--color-primary)', fontWeight: 600 }} role="alert">{error}</p>}
               {sent && <p className="ct-done" role="status">Thank you! Your message has been received.</p>}
             </form>
           </Reveal>

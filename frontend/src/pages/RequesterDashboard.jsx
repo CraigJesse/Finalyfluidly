@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Droplet, ArrowDownLeft, CalendarDays, X, MapPin, Search } from 'lucide-react';
 import Reveal from '../components/Reveal';
+import api, { getApiError } from '../lib/api';
+import { useAuth } from '../auth/AuthContext';
 
 /* ==== REQUESTER / PATIENT DASHBOARD ==== */
 
@@ -172,51 +174,13 @@ const css = `
   }
 `;
 
-// ----- Mock data (replace with API later) -----
-
-// Mock patient account
-const patient = {
-  name: 'Kaeya Alberich',
-  userId: 'K43Y4',
-  email: 'kaeya.alberich31@example.com',
-  bloodType: 'A+',
-  photo: null, // set to an imported image to show a profile photo
-};
-
-// The tracker stages, in order
-const trackerSteps = [
+const DEFAULT_TRACKER_STEPS = [
   { label: 'Request Sent', note: 'Your request is currently being reviewed. It may take a couple of minutes for the request to be approved. Please stand by.' },
   { label: 'Under Review', note: 'The blood bank is checking its stock and verifying your request.' },
   { label: 'Approved', note: 'Your request was approved. Please prepare to pick up the blood at the blood bank.' },
   { label: 'Released', note: 'Your blood has been released. Please coordinate with the blood bank staff.' },
 ];
 
-// Mock active request. step = index of the latest stage reached (0 to 3).
-// times = when each stage was reached (null if not yet). Set request to null for "no active request".
-const mockRequest = {
-  bloodType: 'A+',
-  pints: 2,
-  place: 'Quezon City Blood Bank',
-  step: 0,
-  times: ['2026-12-14T23:59', null, null, null],
-};
-
-// Mock request history (blood received)
-const history = [
-  { id: 1, date: '2026-11-01', bloodType: 'A+', pints: 1, place: 'Quezon City Blood Bank' },
-  { id: 2, date: '2026-05-12', bloodType: 'A-', pints: 2, place: 'Metro Manila Blood Center' },
-  { id: 3, date: '2025-10-03', bloodType: 'A+', pints: 1, place: 'Makati Community Blood Center' },
-];
-
-// Mock bloodbanks (names fictional, coordinates approximate)
-const bloodBanks = [
-  { id: 1, name: 'Quezon City Blood Bank', lat: 14.6507, lng: 121.0495 },
-  { id: 2, name: 'Diliman Campus Blood Bank', lat: 14.6538, lng: 121.0685 },
-  { id: 3, name: 'Metro Manila Blood Center', lat: 14.5995, lng: 120.9842 },
-  { id: 4, name: 'Makati Community Blood Center', lat: 14.5547, lng: 121.0244 },
-];
-
-// Blood types this patient's type can RECEIVE
 const canReceiveFrom = {
   'A+': ['A+', 'A-', 'O+', 'O-'],
   'A-': ['A-', 'O-'],
@@ -258,8 +222,37 @@ const distanceKm = (a, b) => {
 const dot = { radius: 9, color: '#cc0000', fillColor: '#cc0000', fillOpacity: 0.85 };
 
 function RequesterDashboard() {
-  const request = JSON.parse(localStorage.getItem('fluidly-request')) || mockRequest;
-  const compatible = canReceiveFrom[patient.bloodType] ?? [];
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [dashboard, setDashboard] = useState(null);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    api.get('/requests/dashboard')
+      .then(({ data }) => {
+        if (active) setDashboard(data);
+      })
+      .catch((err) => {
+        if (active) setLoadError(getApiError(err, 'Could not load your dashboard.'));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const patient = dashboard?.patient || {
+    name: user?.fullName || 'Patient',
+    userId: user?.patientId || user?.userId || '—',
+    email: user?.email || '',
+    bloodType: user?.bloodType || 'O+',
+    photo: null,
+  };
+  const trackerSteps = dashboard?.trackerSteps || DEFAULT_TRACKER_STEPS;
+  const request = dashboard?.activeRequest || null;
+  const history = dashboard?.history || [];
+  const bloodBanks = useMemo(() => dashboard?.bloodBanks || [], [dashboard?.bloodBanks]);
+  const compatible = dashboard?.compatible || canReceiveFrom[patient.bloodType] || [];
 
   // ----- Request tracker -----
   const stepNow = request ? trackerSteps[request.step] : null;
@@ -283,6 +276,7 @@ function RequesterDashboard() {
   const mapEl = useRef(null);
   const map = useRef(null);
   const pin = useRef(null);
+  const markersLayer = useRef(null);
 
   useEffect(() => {
     if (map.current) return; // keeps React StrictMode from creating the map twice
@@ -291,14 +285,23 @@ function RequesterDashboard() {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map.current);
-    bloodBanks.forEach((b) => L.circleMarker([b.lat, b.lng], dot).bindPopup(b.name).addTo(map.current));
+    markersLayer.current = L.layerGroup().addTo(map.current);
     const t = setTimeout(() => map.current?.invalidateSize(), 900); // re-measure after the reveal animation
     return () => {
       clearTimeout(t);
       map.current?.remove();
       map.current = null;
+      markersLayer.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!markersLayer.current) return;
+    markersLayer.current.clearLayers();
+    bloodBanks.forEach((b) =>
+      L.circleMarker([b.lat, b.lng], dot).bindPopup(b.name).addTo(markersLayer.current)
+    );
+  }, [bloodBanks]);
 
   // Finds the place on OpenStreetMap, then shows it with the closest mock bloodbank
   async function handleSearch(e) {
@@ -329,6 +332,11 @@ function RequesterDashboard() {
       <style href="fluidly-requester-dashboard" precedence="default">{css}</style>
 
       <div className="container rd-grid">
+        {loadError && (
+          <div className="rd-box rd-empty" style={{ gridColumn: '1 / -1', color: 'var(--color-primary)' }}>
+            {loadError}
+          </div>
+        )}
         {/* LEFT: profile + compatibility */}
         <div className="rd-col">
           <Reveal>
@@ -350,7 +358,17 @@ function RequesterDashboard() {
               <div className="rd-bar">Blood Compatibility</div>
               <p className="rd-note">Here are the blood types that are compatible with yours:</p>
               <div className="rd-tiles">
-                {compatible.map((t) => <div className="rd-tile" key={t}>{t}</div>)}
+                {compatible.map((t) => (
+                  <button
+                    type="button"
+                    className="rd-tile"
+                    key={t}
+                    onClick={() => navigate(`/request?bloodType=${encodeURIComponent(t)}`)}
+                    title={`Request compatible blood type ${t}`}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
               <Link to="/donate" className="rd-bar rd-btn">Apply as Donor</Link>
             </div>
@@ -374,7 +392,7 @@ function RequesterDashboard() {
                       <span key={s.label} className={`rd-step-dot ${i <= request.step ? 'done' : ''}`} title={s.label} />
                     ))}
                   </div>
-                  <p className="rd-stamp">{stepNow.label} | {formatStamp(request.times[request.step])}</p>
+                  <p className="rd-stamp">{stepNow.label} | {request.times[request.step] ? formatStamp(request.times[request.step]) : 'Updated'}</p>
                   <p className="rd-tracker-note">{stepNow.note}</p>
                 </>
               ) : (

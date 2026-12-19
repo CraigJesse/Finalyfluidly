@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 /* ------------------------------------------------------------------
    DATA TABLE with "Rows per page" pagination
@@ -20,13 +20,10 @@ function DataTable({
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [page, setPage] = useState(0);
 
-  // Go back to page 1 when the data changes (e.g. after searching)
-  useEffect(() => {
-    setPage(0);
-  }, [rows.length, pageSize]);
-
   const total = rows.length;
-  const start = paginate ? page * pageSize : 0;
+  const maxPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+  const safePage = Math.min(page, maxPage);
+  const start = paginate ? safePage * pageSize : 0;
   const end = paginate ? Math.min(start + pageSize, total) : total;
   const visible = rows.slice(start, end);
 
@@ -65,7 +62,13 @@ function DataTable({
         <div className="pager">
           <label>
             Rows per page:{' '}
-            <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(0);
+              }}
+            >
               {[10, 25, 50].map((n) => (
                 <option key={n} value={n}>
                   {n}
@@ -77,10 +80,10 @@ function DataTable({
             {start + 1}–{end} of {total}
           </span>
           <span>
-            <button onClick={() => setPage((p) => p - 1)} disabled={page === 0} aria-label="Previous page">
+            <button onClick={() => setPage(Math.max(0, safePage - 1))} disabled={safePage === 0} aria-label="Previous page">
               ‹
             </button>
-            <button onClick={() => setPage((p) => p + 1)} disabled={end >= total} aria-label="Next page">
+            <button onClick={() => setPage(Math.min(maxPage, safePage + 1))} disabled={end >= total} aria-label="Next page">
               ›
             </button>
           </span>

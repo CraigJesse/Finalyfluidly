@@ -1,59 +1,59 @@
 import { useEffect, useState } from 'react';
 import { IoClose } from 'react-icons/io5';
+import { useData } from '../data/DataContext.jsx';
+import { getApiError } from '../lib/api.js';
+import { todayISO } from '../lib/validators.js';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const LOCATIONS = ['Sta. Mesa Branch'];
+const FALLBACK_LOCATIONS = [
+  'Sta. Mesa Branch',
+  'Navotas Branch',
+  'Quezon City Blood Bank',
+  'Diliman Campus Blood Bank',
+  'Metro Manila Blood Center',
+  'Makati Community Blood Center',
+];
 const MAX_UNITS = 2;
 
-// "2026-12-16" -> "Dec. 16, 2026" (same format as the donation history table)
-function formatDate(iso) {
-  const [y, m, d] = iso.split('-');
-  return `${MONTHS[Number(m) - 1]}. ${d}, ${y}`;
-}
-
-function todayISO() {
-  const n = new Date();
-  const p = (v) => String(v).padStart(2, '0');
-  return `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`;
-}
-
-/**
- * Admin form for recording a new donation for a donor.
- *
- * Props:
- *   donor    – the donor the donation is recorded for ({ name, bloodType, ... })
- *   onClose  – called when the modal should close
- *   onSubmit – called with { date, location, units } (date is already formatted,
- *              e.g. "Dec. 16, 2026"); wire this to your DataContext
- */
 function RecordDonationModal({ donor, onClose, onSubmit }) {
+  const { bloodBanks } = useData();
+  const locations = bloodBanks.length ? bloodBanks.map((b) => b.name) : FALLBACK_LOCATIONS;
+
   const [date, setDate] = useState(todayISO());
-  const [location, setLocation] = useState(LOCATIONS[0]);
+  const [location, setLocation] = useState(locations[0]);
   const [units, setUnits] = useState(1);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  // Close on Escape
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
-      e.stopImmediatePropagation(); // keep the donor details modal open
+      e.stopImmediatePropagation();
       onClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     if (!date) return setError('Please choose the donation date.');
     if (date > todayISO()) return setError('Donation date cannot be in the future.');
-    if (!location.trim()) return setError('Please enter the donation location.');
+    if (!location.trim()) return setError('Please select the donation location.');
     const n = Number(units);
     if (!Number.isInteger(n) || n < 1 || n > MAX_UNITS) {
       return setError(`Units must be a whole number from 1 to ${MAX_UNITS}.`);
     }
-    onSubmit({ date: formatDate(date), location: location.trim(), units: n });
-    onClose();
+
+    setSaving(true);
+    try {
+      await onSubmit({ date, location: location.trim(), units: n });
+      onClose();
+    } catch (err) {
+      setError(getApiError(err, 'Could not record donation. Please try again.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -115,7 +115,7 @@ function RecordDonationModal({ donor, onClose, onSubmit }) {
           <label className="form-field full">
             Donation Location
             <select value={location} onChange={(e) => setLocation(e.target.value)}>
-              {LOCATIONS.map((l) => (
+              {locations.map((l) => (
                 <option key={l} value={l}>{l}</option>
               ))}
             </select>
@@ -128,8 +128,8 @@ function RecordDonationModal({ donor, onClose, onSubmit }) {
           <button type="button" className="btn btn-light" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary">
-            Save Donation
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Saving...' : 'Save Donation'}
           </button>
         </div>
       </form>

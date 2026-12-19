@@ -5,6 +5,7 @@ import DataTable from '../components/DataTable.jsx';
 import Toolbar from '../components/Toolbar.jsx';
 import { useData } from '../data/DataContext.jsx';
 import { COMPATIBLE_DONORS } from '../data/mock.js';
+import { getApiError } from '../lib/api.js';
 
 const STATUS_FILTERS = ['All', 'Pending', 'Approved', 'Processing', 'Fulfilled', 'Cancelled'];
 
@@ -14,12 +15,14 @@ function StatusBadge({ status }) {
 }
 
 function PatientRequests() {
-  const { requests, bloodTypes, approveRequest, markNoStock } = useData();
+  const { requests, bloodTypes, approveRequest, processRequest, fulfillRequest, markNoStock } = useData();
 
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All');
-  const [selectedId, setSelectedId] = useState(requests[0]?.id);
-  const [donorType, setDonorType] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
+  const [donorChoice, setDonorChoice] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   // Used to bring the details panel into view after the admin picks a row
   const panelRef = useRef(null);
@@ -33,30 +36,42 @@ function PatientRequests() {
       `${r.id} ${r.patientName}`.toLowerCase().includes(query.toLowerCase())
   );
 
-  const selected = requests.find((r) => r.id === selectedId);
+  const activeSelectedId = selectedId || requests[0]?.id || null;
+  const selected = requests.find((r) => r.id === activeSelectedId);
 
   // Compatible donor blood types and how many units of each are on the shelf
   const matches = selected
-    ? COMPATIBLE_DONORS[selected.bloodType].map((label) => {
+    ? (COMPATIBLE_DONORS[selected.bloodType] || []).map((label) => {
         const t = bloodTypes.find((b) => b.label === label);
         return { label, available: t ? t.available : 0 };
       })
     : [];
   const usable = selected ? matches.filter((m) => m.available >= selected.units) : [];
-
-  // Pick the first usable match whenever the selected request changes
-  useEffect(() => {
-    setDonorType(usable[0]?.label ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, requests]);
+  const donorType = usable.some((u) => u.label === donorChoice)
+    ? donorChoice
+    : (usable[0]?.label ?? '');
 
   // Scroll to the details panel when the admin clicks a different row
   useEffect(() => {
     if (!picked.current) return;
     panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [selectedId]);
+  }, [activeSelectedId]);
 
   const canAct = selected && ['Pending', 'Processing'].includes(selected.status);
+  const canProcess = selected && selected.status === 'Pending';
+  const canFulfill = selected && selected.status === 'Approved';
+
+  async function runAction(fn) {
+    setActionError('');
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setActionError(getApiError(err, 'Action failed. Please try again.'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const columns = [
     { key: 'id', header: 'Request ID', strong: true },
@@ -69,7 +84,7 @@ function PatientRequests() {
       key: 'action',
       header: 'Action',
       render: (r) =>
-        r.id === selectedId ? (
+        r.id === activeSelectedId ? (
           'Selected'
         ) : (
           <span className="row-action">View Details ›</span>
@@ -115,9 +130,10 @@ function PatientRequests() {
           <DataTable
             columns={columns}
             rows={rows}
-            rowClassName={(r) => (r.id === selectedId ? 'selected' : '')}
+            rowClassName={(r) => (r.id === activeSelectedId ? 'selected' : '')}
             onRowClick={(r) => {
               picked.current = true;
+              setActionError('');
               setSelectedId(r.id);
             }}
           />
@@ -168,7 +184,7 @@ function PatientRequests() {
                   <select
                     className="select"
                     value={donorType}
-                    onChange={(e) => setDonorType(e.target.value)}
+                    onChange={(e) => setDonorChoice(e.target.value)}
                     disabled={usable.length === 0}
                     aria-label="Potential blood matches"
                   >
@@ -195,7 +211,7 @@ function PatientRequests() {
               </div>
 
               {/* Explains why the buttons are disabled instead of leaving the admin guessing */}
-              {!canAct && (
+              {!canAct && !canFulfill && (
                 <p className="match-hint">
                   This request is already {selected.status.toLowerCase()}, so no further action is needed.
                 </p>
@@ -205,19 +221,38 @@ function PatientRequests() {
                   No compatible blood type has {selected.units} unit{selected.units > 1 ? 's' : ''} in stock.
                 </p>
               )}
+              {actionError && <p className="match-hint warn" role="alert">{actionError}</p>}
 
               <div className="match-actions">
+                {canProcess && (
+                  <button
+                    className="btn btn-light"
+                    disabled={busy}
+                    onClick={() => runAction(() => processRequest(selected.id))}
+                  >
+                    Mark Under Review
+                  </button>
+                )}
+                {canFulfill && (
+                  <button
+                    className="btn btn-primary"
+                    disabled={busy}
+                    onClick={() => runAction(() => fulfillRequest(selected.id))}
+                  >
+                    Mark Fulfilled / Released
+                  </button>
+                )}
                 <button
                   className="btn btn-outline"
-                  disabled={!canAct}
-                  onClick={() => markNoStock(selected.id)}
+                  disabled={!canAct || busy}
+                  onClick={() => runAction(() => markNoStock(selected.id))}
                 >
                   No Stock Available
                 </button>
                 <button
                   className="btn btn-primary"
-                  disabled={!canAct || !donorType}
-                  onClick={() => approveRequest(selected.id, donorType)}
+                  disabled={!canAct || !donorType || busy}
+                  onClick={() => runAction(() => approveRequest(selected.id, donorType))}
                 >
                   Approve &amp; Release {selected.units} Unit{selected.units > 1 ? 's' : ''}
                 </button>

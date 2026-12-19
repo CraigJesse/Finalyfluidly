@@ -9,30 +9,29 @@ const css = `
   .footer {
     background: var(--color-primary);
     color: var(--color-white);
-    padding-top: var(--space-lg);
+    padding-top: 0;
   }
 
   .footer-grid {
     display: grid;
     grid-template-columns: 1.2fr 1.4fr 1.2fr;
     gap: var(--space-lg);
-    align-items: start;
+    align-items: center;
   }
 
   .footer-logo img {
-    height: 64px;
+    height: clamp(80px, 8.8vw, 128px);
     width: auto;
   }
 
   .footer-slogan {
     font-family: var(--font-heading);
-    font-size: 1.6rem;
+    font-size: clamp(1.4rem, 2.1vw, 2rem);
     line-height: 1.15;
     margin-top: var(--space-sm);
-    max-width: 260px;
+    max-width: 240px;
   }
 
-  /* Page links: 3 columns, 2 rows */
   .footer-links {
     display: grid;
     grid-template-columns: repeat(3, auto);
@@ -41,6 +40,7 @@ const css = `
     font-family: var(--font-sub);
     font-style: italic;
     font-weight: 600;
+    font-size: clamp(1rem, 1.4vw, 1.3rem);
   }
   .footer-links a:hover,
   .footer-contact a:hover {
@@ -51,12 +51,15 @@ const css = `
     font-family: var(--font-sub);
     font-weight: 600;
     margin-bottom: var(--space-sm);
+    font-size: clamp(1rem, 1.3vw, 1.25rem);
+    max-width: 320px;
   }
 
   .footer-contact {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
+    font-size: clamp(1rem, 1.3vw, 1.25rem);
   }
   .footer-contact a {
     display: inline-flex;
@@ -70,7 +73,6 @@ const css = `
     padding-block: var(--space-md);
   }
 
-  /* Tablet and mobile: single column */
   @media (max-width: 800px) {
     .footer-grid {
       grid-template-columns: 1fr;
@@ -81,20 +83,11 @@ const css = `
       justify-content: start;
     }
   }
-
-.footer { padding-top: 0; }                    
-.footer-grid { align-items: center; }          
-.footer-logo img { height: clamp(80px, 8.8vw, 128px); }
-.footer-slogan { font-size: clamp(1.4rem, 2.1vw, 2rem); max-width: 240px; } /* wraps to 3 lines like Figma */
-.footer-links { font-size: clamp(1rem, 1.4vw, 1.3rem); }
-.footer-connect-title { font-size: clamp(1rem, 1.3vw, 1.25rem); max-width: 320px; }
-.footer-contact { font-size: clamp(1rem, 1.3vw, 1.25rem); }
 `;
 
 function Footer() {
   return (
     <footer className="footer">
-      {/* Loads this component's CSS once */}
       <style href="fluidly-footer" precedence="default">
         {css}
       </style>
@@ -124,15 +117,13 @@ function Footer() {
             <a href="mailto:fluidly@gmail.com">
               <SiGmail size={22} /> fluidly@gmail.com
             </a>
-            {/* Replace "#" with the real Facebook page link */}
-            <a href="#">
+            <Link to="/contact">
               <FaFacebook size={22} /> Fluidly
-            </a>
+            </Link>
           </div>
         </div>
       </div>
 
-      {/* Year updates automatically */}
       <p className="footer-copy">
         © {new Date().getFullYear()} Fluidly. All rights reserved.
       </p>
