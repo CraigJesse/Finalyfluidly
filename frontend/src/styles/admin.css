@@ -185,7 +185,9 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #cfd3de;
+  background: var(--color-navy, #06065c);
+  color: #ffffff;
+  font-size: 1.25rem;
 }
 
 .admin-shell .user-name {
@@ -971,7 +973,9 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #cfd3de;
+  background: var(--color-navy, #06065c);
+  color: #ffffff;
+  font-size: 1.5rem;
 }
 
 .admin-shell .modal-stats {

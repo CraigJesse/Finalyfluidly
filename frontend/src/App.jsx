@@ -51,7 +51,7 @@ function RoleHome() {
   return <RequesterDashboard />;
 }
 
-// Redirects /account to the right page based on authentication and profile state
+// Redirects /account to sign up first when signed out, then to ProfileSetupPage
 function AccountRedirect() {
   const { user, loading } = useAuth();
 
@@ -62,10 +62,9 @@ function AccountRedirect() {
       </div>
     );
   }
-  if (!user) return <Navigate to="/login" replace state={{ from: '/account' }} />;
+  if (!user) return <Navigate to="/signup" replace />;
   if (user.role === 'admin') return <Navigate to="/admin" replace />;
-  if (!user.profileCompleted) return <Navigate to="/profile-setup" replace />;
-  return <Navigate to="/profile" replace />;
+  return <Navigate to="/profile-setup" replace />;
 }
 
 // Prevents already signed-in users from landing back on Login / Signup forms
@@ -92,23 +91,9 @@ function PublicSite() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
 
-          {/* Protected member workflows */}
-          <Route
-            path="/donate"
-            element={
-              <RequireAuth>
-                <Donate />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/request"
-            element={
-              <RequireAuth>
-                <Request />
-              </RequireAuth>
-            }
-          />
+          {/* Member workflows (viewable when signed out; submitting prompts login) */}
+          <Route path="/donate" element={<Donate />} />
+          <Route path="/request" element={<Request />} />
 
           {/* Authentication pages */}
           <Route path="/signin" element={<GuestOnly><Login /></GuestOnly>} />

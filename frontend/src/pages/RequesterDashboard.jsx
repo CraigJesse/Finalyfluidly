@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Droplet, ArrowDownLeft, CalendarDays, X, MapPin, Search } from 'lucide-react';
 import Reveal from '../components/Reveal';
+import Avatar from '../components/Avatar';
 import api, { getApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 
@@ -26,7 +27,9 @@ const css = `
   }
   .rd-avatar {
     width: min(56%, 272px); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
-    background: #d9d9d9; border: clamp(8px, 1vw, 14px) solid var(--color-white);
+    background: var(--color-white); color: var(--color-navy);
+    font-size: clamp(3rem, 5vw, 4.8rem);
+    border: clamp(8px, 1vw, 14px) solid rgba(255, 255, 255, 0.35);
     margin: 0 auto var(--space-sm);
   }
   .rd-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -341,7 +344,7 @@ function RequesterDashboard() {
         <div className="rd-col">
           <Reveal>
             <div className="rd-profile">
-              <div className="rd-avatar">{patient.photo && <img src={patient.photo} alt={patient.name} />}</div>
+              <Avatar name={patient.name} src={patient.photo} className="rd-avatar" />
               <h1 className="rd-welcome">Welcome, {patient.name}!</h1>
               <div className="rd-meta">
                 <div>

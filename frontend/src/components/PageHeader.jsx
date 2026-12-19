@@ -1,4 +1,5 @@
 import { useAuth } from '../auth/AuthContext.jsx';
+import Avatar from './Avatar.jsx';
 
 /* White top bar: page title + subtitle on the left, admin user on the right */
 function PageHeader({ title, subtitle = 'Blood Donation and Matching System' }) {
@@ -10,7 +11,7 @@ function PageHeader({ title, subtitle = 'Blood Donation and Matching System' }) 
         <p className="page-subtitle">{subtitle}</p>
       </div>
       <div className="user-chip">
-        <div className="user-avatar" aria-hidden="true" />
+        <Avatar name={user?.fullName || 'Administrator'} className="user-avatar" />
         <div>
           <p className="user-name">{user?.fullName || 'Administrator'}</p>
           <p className="user-role">{user?.role === 'admin' ? 'Administrator' : user?.role || 'Staff'}</p>

@@ -4,7 +4,7 @@ import Layout from "../components/Layout.jsx";
 import PersonalDetails from "../components/PersonalDetails.jsx";
 import HealthDetails from "../components/HealthDetails.jsx";
 import ContactDetails from "../components/ContactDetails.jsx";
-import ImageIcon from "../components/icons/ImageIcon.jsx";
+import Avatar from "../components/Avatar.jsx";
 import usePageTitle from "../lib/usePageTitle.js";
 import api, { getApiError } from "../lib/api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -55,9 +55,17 @@ export default function ProfilePage() {
   return (
     <Layout>
       <section className="profile-card">
-        <div className="profile-photo">
-          <ImageIcon />
-        </div>
+        <Avatar
+          name={user?.fullName || user?.userId || "Fluidly Member"}
+          src={user?.photo}
+          className="profile-photo"
+          style={{
+            background: "var(--white)",
+            color: "var(--red)",
+            fontSize: "2.4rem",
+            border: "4px solid rgba(255, 255, 255, 0.85)",
+          }}
+        />
         <h1 className="profile-name">{user?.fullName || "Fluidly Member"}</h1>
         <p className="profile-status">{roleLabel}</p>
         <p className="profile-id">User ID: {user?.userId || "—"}</p>

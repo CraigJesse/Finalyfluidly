@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Reveal from '../components/Reveal';
 import Button from '../components/Button';
 import api, { getApiError } from '../lib/api';
 import { calculateAge, digitsOnly, isValidEmail, isValidPhone, todayISO } from '../lib/validators';
+import { useAuth } from '../auth/AuthContext';
 
 /* ==== BLOOD REQUEST: form -> payment -> success ==== */
 
@@ -61,6 +62,8 @@ const payments = [
 ];
 
 function Request() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialBloodType = bloodTypes.includes(searchParams.get('bloodType'))
     ? searchParams.get('bloodType')
@@ -90,33 +93,35 @@ function Request() {
       })
       .catch(() => {});
 
-    api.get('/profile')
-      .then(({ data: res }) => {
-        if (!active || !res.profile) return;
-        const p = res.profile;
-        setProfile(p);
-        const fullName = [p.firstName, p.middleName, p.lastName, p.suffix].filter(Boolean).join(' ');
-        const address = [p.currentStreet, p.currentBarangay, p.currentCity, p.currentProvince]
-          .filter(Boolean)
-          .join(', ');
-        setData((prev) => ({
-          ...prev,
-          patientName: prev.patientName || fullName,
-          birthDate: prev.birthDate || p.birthday || '',
-          sex: prev.sex || p.gender || '',
-          patientBloodType: prev.patientBloodType || p.bloodType || '',
-          bloodType: prev.bloodType || p.bloodType || '',
-          contact: prev.contact || p.phonePrimary || '',
-          email: prev.email || p.emailPrimary || '',
-          address: prev.address || address,
-        }));
-      })
-      .catch(() => {});
+    if (user) {
+      api.get('/profile')
+        .then(({ data: res }) => {
+          if (!active || !res.profile) return;
+          const p = res.profile;
+          setProfile(p);
+          const fullName = [p.firstName, p.middleName, p.lastName, p.suffix].filter(Boolean).join(' ');
+          const address = [p.currentStreet, p.currentBarangay, p.currentCity, p.currentProvince]
+            .filter(Boolean)
+            .join(', ');
+          setData((prev) => ({
+            ...prev,
+            patientName: prev.patientName || fullName,
+            birthDate: prev.birthDate || p.birthday || '',
+            sex: prev.sex || p.gender || '',
+            patientBloodType: prev.patientBloodType || p.bloodType || '',
+            bloodType: prev.bloodType || p.bloodType || '',
+            contact: prev.contact || p.phonePrimary || '',
+            email: prev.email || p.emailPrimary || '',
+            address: prev.address || address,
+          }));
+        })
+        .catch(() => {});
+    }
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [user]);
 
   const sections = [
     ['Patient information', [
@@ -194,6 +199,10 @@ function Request() {
   async function handlePayment(e) {
     e.preventDefault();
     setError('');
+    if (!user) {
+      navigate('/login', { state: { from: '/request' } });
+      return;
+    }
     if (!payment) {
       setError('Please select a payment method.');
       return;

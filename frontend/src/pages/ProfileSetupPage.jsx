@@ -32,10 +32,11 @@ export default function ProfileSetupPage() {
   const [sameAddress, setSameAddress] = useState(false);
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(user));
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!user) return undefined;
     let active = true;
     (async () => {
       try {
@@ -58,7 +59,7 @@ export default function ProfileSetupPage() {
     return () => {
       active = false;
     };
-  }, [user?.role]);
+  }, [user]);
 
   const handleChange = (name, value) => {
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -160,6 +161,11 @@ export default function ProfileSetupPage() {
     if (!isLastStep) {
       setStep(step + 1);
       window.scrollTo(0, 0);
+      return;
+    }
+
+    if (!user) {
+      navigate("/login", { state: { from: "/profile-setup" } });
       return;
     }
 

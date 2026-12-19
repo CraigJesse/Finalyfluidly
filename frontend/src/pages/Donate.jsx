@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Building2, User, Droplet } from 'lucide-react';
 import Reveal from '../components/Reveal';
 import Button from '../components/Button';
@@ -94,6 +95,7 @@ const isMinor = (birth) => birth && birth > `${Number(today.slice(0, 4)) - 18}${
 
 function Donate() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const role = user?.role === 'donor' ? 'donor' : 'requester';
   const myBloodType = user?.bloodType || 'O+';
 
@@ -114,32 +116,34 @@ function Donate() {
       })
       .catch(() => {});
 
-    api.get('/profile')
-      .then(({ data: res }) => {
-        if (!active || !res.profile) return;
-        const p = res.profile;
-        const addr = [p.currentStreet, p.currentBarangay, p.currentCity, p.currentProvince]
-          .filter(Boolean)
-          .join(', ');
-        setData((prev) => ({
-          ...prev,
-          lastName: prev.lastName || p.lastName || '',
-          firstName: prev.firstName || p.firstName || '',
-          middleName: prev.middleName || p.middleName || '',
-          birthDate: prev.birthDate || p.birthday || '',
-          sex: prev.sex || p.gender || '',
-          civilStatus: prev.civilStatus || p.civilStatus || '',
-          address: prev.address || addr,
-          contact: prev.contact || p.phonePrimary || '',
-          email: prev.email || p.emailPrimary || '',
-        }));
-      })
-      .catch(() => {});
+    if (user) {
+      api.get('/profile')
+        .then(({ data: res }) => {
+          if (!active || !res.profile) return;
+          const p = res.profile;
+          const addr = [p.currentStreet, p.currentBarangay, p.currentCity, p.currentProvince]
+            .filter(Boolean)
+            .join(', ');
+          setData((prev) => ({
+            ...prev,
+            lastName: prev.lastName || p.lastName || '',
+            firstName: prev.firstName || p.firstName || '',
+            middleName: prev.middleName || p.middleName || '',
+            birthDate: prev.birthDate || p.birthday || '',
+            sex: prev.sex || p.gender || '',
+            civilStatus: prev.civilStatus || p.civilStatus || '',
+            address: prev.address || addr,
+            contact: prev.contact || p.phonePrimary || '',
+            email: prev.email || p.emailPrimary || '',
+          }));
+        })
+        .catch(() => {});
+    }
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [user]);
 
   const matches = (n) => (canGiveTo[myBloodType] || []).includes(n.type);
   const list = needs
@@ -164,6 +168,11 @@ function Donate() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+
+    if (!user) {
+      navigate('/login', { state: { from: '/donate' } });
+      return;
+    }
 
     if (!isValidPhone(data.contact)) {
       setError('Contact number must be digits only (e.g., 09171234567).');

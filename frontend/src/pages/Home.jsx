@@ -330,7 +330,7 @@ function Home() {
                 the delays that stand between generosity and saving a life.
               </p>
               <div className="hero-actions">
-                <Button to="/signin">Sign in</Button>
+                <Button to="/login">Sign in</Button>
                 <Button to="/about" variant="secondary">Get to know us</Button>
               </div>
             </div>

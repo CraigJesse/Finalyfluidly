@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Droplet, CalendarDays, X, MapPin } from 'lucide-react';
 import Reveal from '../components/Reveal';
+import Avatar from '../components/Avatar';
 import api, { getApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 
@@ -33,7 +34,9 @@ const css = `
   .dd-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--color-navy); }
   .dd-avatar {
     width: clamp(140px, 16vw, 220px); aspect-ratio: 1; border-radius: 50%;
-    background: #d9d9d9; border: 10px solid var(--color-white);
+    background: var(--color-white); color: var(--color-primary);
+    font-size: clamp(3rem, 5vw, 4.8rem);
+    border: 10px solid rgba(255, 255, 255, 0.35);
     margin: var(--space-md) auto;
   }
   .dd-welcome { font-size: clamp(1.8rem, 3vw, 2.8rem); line-height: 1.15; }
@@ -295,7 +298,7 @@ function DonorDashboard() {
           <Reveal>
             <div className="dd-profile">
               <span className="dd-pill"><span className="dd-dot" />{currentTier.name} Level</span>
-              <div className="dd-avatar" />
+              <Avatar name={donor.name} src={donor.photo} className="dd-avatar" />
               <h1 className="dd-welcome">Welcome, {donor.name}!</h1>
               <div className="dd-meta">
                 <div>

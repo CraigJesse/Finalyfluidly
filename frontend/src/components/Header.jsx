@@ -4,12 +4,12 @@ import NavLink from "./NavLink.jsx";
 import UserIcon from "./icons/UserIcon.jsx";
 
 const NAV_ITEMS = [
-  { key: "home", label: "Home", to: "#" },
-  { key: "account", label: "Account", to: "/profile" },
-  { key: "donate", label: "Donate", to: "#" },
-  { key: "request", label: "Request", to: "#" },
-  { key: "about", label: "About Us", to: "#" },
-  { key: "contact", label: "Contact us", to: "#" },
+  { key: "home", label: "Home", to: "/" },
+  { key: "account", label: "Account", to: "/account" },
+  { key: "donate", label: "Donate", to: "/donate" },
+  { key: "request", label: "Request", to: "/request" },
+  { key: "about", label: "About Us", to: "/about" },
+  { key: "contact", label: "Contact us", to: "/contact" },
 ];
 
 export default function Header({ activeNav, signedIn }) {
@@ -32,7 +32,7 @@ export default function Header({ activeNav, signedIn }) {
           <UserIcon />
         </Link>
       ) : (
-        <Link className="btn btn-primary btn-small" to="/signup">Sign in</Link>
+        <Link className="btn btn-primary btn-small" to="/login">Sign in</Link>
       )}
     </header>
   );

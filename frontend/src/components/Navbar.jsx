@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import Button from './Button';
+import Avatar from './Avatar';
 import { useAuth } from '../auth/AuthContext';
 import logo from '../assets/logo/logo-red.svg';
 
@@ -73,7 +74,7 @@ const css = `
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 14px;
+    padding: 4px 14px 4px 5px;
     border-radius: var(--radius-pill);
     background: var(--color-gray);
     color: var(--color-navy);
@@ -83,9 +84,22 @@ const css = `
     transition: background var(--transition), color var(--transition);
   }
 
+  .navbar-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 0.78rem;
+    background: var(--color-navy);
+    color: var(--color-white);
+  }
+
   .navbar-user-chip:hover {
     background: var(--color-navy);
     color: var(--color-white);
+  }
+
+  .navbar-user-chip:hover .navbar-avatar {
+    background: var(--color-white);
+    color: var(--color-navy);
   }
 
   .navbar-toggle {
@@ -135,7 +149,7 @@ function Navbar() {
 
   const links = [
     { label: 'Home', to: '/' },
-    { label: 'Account', to: user ? (user.role === 'admin' ? '/admin' : '/account') : '/login' },
+    { label: 'Account', to: user ? (user.role === 'admin' ? '/admin' : '/profile-setup') : '/signup' },
     { label: 'Donate', to: '/donate' },
     { label: 'Request', to: '/request' },
     { label: 'About Us', to: '/about' },
@@ -185,12 +199,13 @@ function Navbar() {
                 className="navbar-user-chip"
                 title={`Signed in as ${user.role}`}
               >
+                <Avatar name={user.fullName || user.userId} className="navbar-avatar" />
                 {firstName}
               </Link>
               <Button onClick={handleLogout}>Log out</Button>
             </>
           ) : (
-            <Button to="/signin">Sign in</Button>
+            <Button to="/login">Log in</Button>
           )}
 
           <button

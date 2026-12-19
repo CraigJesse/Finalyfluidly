@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader.jsx';
 import DataTable from '../components/DataTable.jsx';
 import Toolbar from '../components/Toolbar.jsx';
 import Modal from '../components/Modal.jsx';
+import Avatar from '../components/Avatar.jsx';
 import Field from '../components/Field.jsx';
 import PersonForm from '../components/PersonForm.jsx';
 import RecordDonationModal from '../components/RecordDonationModal.jsx';
@@ -77,7 +78,7 @@ function DonorDatabase() {
           label="Donor details"
         >
           <div className="modal-head">
-            <div className="modal-avatar" />
+            <Avatar name={open.name} className="modal-avatar" />
             <div>
               <h2 className="modal-title">{open.name}</h2>
               <p className="modal-sub">{open.id}</p>
