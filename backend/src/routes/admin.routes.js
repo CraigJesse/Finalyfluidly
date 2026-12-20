@@ -182,15 +182,16 @@ router.post('/requests/:requestCode/approve', async (req, res, next) => {
       const bt = byLabel.get(chosenLabel);
       if (!bt) throw createHttpError(400, 'Invalid blood type.');
 
+      const requestedUnits = Number(r.units);
       const [availableUnits] = await conn.execute(
         `SELECT id FROM blood_units
          WHERE blood_type_id = ? AND status = 'Available'
          ORDER BY expiry_date ASC, id ASC
-         LIMIT ? FOR UPDATE`,
-        [bt.id, Number(r.units)]
+         LIMIT ${requestedUnits} FOR UPDATE`,
+        [bt.id]
       );
 
-      if (availableUnits.length < Number(r.units)) {
+      if (availableUnits.length < requestedUnits) {
         throw createHttpError(
           400,
           `Not enough ${chosenLabel} units in stock (${availableUnits.length} available, ${r.units} needed).`
@@ -208,7 +209,7 @@ router.post('/requests/:requestCode/approve', async (req, res, next) => {
         `UPDATE blood_requests
          SET status = 'Approved', fulfilled_blood_type_id = ?, units_received = ?
          WHERE id = ?`,
-        [bt.id, Number(r.units), r.id]
+        [bt.id, requestedUnits, r.id]
       );
 
       await conn.execute(
